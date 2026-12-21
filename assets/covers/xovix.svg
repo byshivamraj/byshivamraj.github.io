@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" width="1200" height="620">
+  <defs>
+    <linearGradient id="xb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#07101E"/>
+      <stop offset="55%" stop-color="#0D1528"/>
+      <stop offset="100%" stop-color="#14112B"/>
+    </linearGradient>
+    <linearGradient id="xl" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="55%" stop-color="#818CF8"/>
+      <stop offset="100%" stop-color="#34D399"/>
+    </linearGradient>
+    <radialGradient id="xg" cx="72%" cy="50%" r="42%">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.22"/>
+      <stop offset="55%" stop-color="#6366F1" stop-opacity="0.08"/>
+      <stop offset="100%" stop-color="#07101E" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M44 0H0V44" fill="none" stroke="#94A3B8" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="620" fill="url(#xb)"/>
+  <rect width="1200" height="620" fill="url(#grid)"/>
+  <rect width="1200" height="620" fill="url(#xg)"/>
+  <!-- Refined geometric core -->
+  <g transform="translate(870,310)">
+    <circle r="196" fill="none" stroke="#38BDF8" stroke-opacity="0.14" stroke-width="1"/>
+    <circle r="154" fill="none" stroke="url(#xl)" stroke-opacity="0.32" stroke-width="1.5" stroke-dasharray="14 10"/>
+    <circle r="112" fill="#0B1120" fill-opacity="0.7" stroke="url(#xl)" stroke-opacity="0.55" stroke-width="1.5"/>
+    <path d="M-46 -46 L46 46 M46 -46 L-46 46" stroke="url(#xl)" stroke-width="11" stroke-linecap="round"/>
+    <circle r="12" fill="#0B1120" stroke="#38BDF8" stroke-width="3"/>
+    <circle cx="0" cy="-154" r="5" fill="#38BDF8"/>
+    <circle cx="154" cy="0" r="4.5" fill="#34D399"/>
+    <circle cx="0" cy="154" r="4" fill="#818CF8"/>
+    <circle cx="-154" cy="0" r="4.5" fill="#38BDF8"/>
+  </g>
+  <!-- Editorial left block -->
+  <g font-family="Inter, -apple-system, Segoe UI, sans-serif">
+    <text x="84" y="138" fill="#38BDF8" font-family="JetBrains Mono, Consolas, monospace" font-size="18" font-weight="600" letter-spacing="3">AUTONOMOUS DESKTOP AI</text>
+    <text x="80" y="276" fill="#F8FAFC" font-size="122" font-weight="800" letter-spacing="-4">XOVIX</text>
+    <rect x="84" y="308" width="160" height="4" rx="2" fill="url(#xl)"/>
+    <text x="84" y="366" fill="#CBD5E1" font-size="25" font-weight="500">3-API Council · UI Automation · Voice Notes</text>
+    <text x="84" y="402" fill="#94A3B8" font-size="22" font-weight="400">FFT Mic Clarity · WebRTC Phone Remote</text>
+    <!-- Minimal mock console strip -->
+    <rect x="84" y="458" width="520" height="72" rx="12" fill="#080C14" stroke="#1E293B" stroke-width="1.5"/>
+    <text x="112" y="501" fill="#34D399" font-family="JetBrains Mono, Consolas, monospace" font-size="18">✓</text>
+    <text x="142" y="501" fill="#E2E8F0" font-family="JetBrains Mono, Consolas, monospace" font-size="18">voice_note("Bhaijaan", "on my way") · 1.2s</text>
+  </g>
+</svg>

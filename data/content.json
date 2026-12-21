@@ -1,0 +1,103 @@
+{
+  "profile": {
+    "name": "Shivam Raj",
+    "role": "Software Developer & AI/ML Builder",
+    "tagline": "Building autonomous AI agents, developer tools, and fast web experiences from first principles.",
+    "college": "Acharya Institute of Technology",
+    "degree": "B.Tech CSE (AI & ML)",
+    "location": "Bengaluru, India",
+    "availability": "Open to collaborate",
+    "githubUsername": "byshivamraj",
+    "repoName": "byshivamraj.github.io",
+    "avatar": "assets/avatar-placeholder.svg",
+    "email": "itsmeshivamraj001@gmail.com",
+    "about": [
+      "I am a Computer Science undergraduate specializing in AI & ML who learns by building real, end-to-end software — from autonomous desktop agents to security auditing suites and real-time WebGL applications.",
+      "I care deeply about speed, clean engineering, honest reliability, and interfaces that feel effortless on both desktop and mobile."
+    ],
+    "socials": [
+      { "label": "GitHub", "handle": "@byshivamraj", "url": "https://github.com/byshivamraj", "icon": "github" },
+      { "label": "LinkedIn", "handle": "in/byshivamraj", "url": "https://www.linkedin.com/in/byshivamraj/", "icon": "linkedin" },
+      { "label": "Unstop", "handle": "@byshivamraj", "url": "https://unstop.com/u/byshivamraj", "icon": "unstop" },
+      { "label": "Telegram", "handle": "@byshivamraj", "url": "https://t.me/byshivamraj", "icon": "telegram" },
+      { "label": "LeetCode", "handle": "u/byshivamraj", "url": "https://leetcode.com/u/byshivamraj/", "icon": "leetcode" },
+      { "label": "X / Twitter", "handle": "@byshivamraj", "url": "https://x.com/byshivamraj", "icon": "x" },
+      { "label": "Discord", "handle": "riyalshiva", "url": "https://discord.com/users/riyalshiva", "icon": "discord" },
+      { "label": "Email", "handle": "itsmeshivamraj001@gmail.com", "url": "mailto:itsmeshivamraj001@gmail.com", "icon": "mail" }
+    ],
+    "stack": [
+      { "group": "Languages", "items": ["Python", "C", "C++", "JavaScript", "HTML5", "CSS3"] },
+      { "group": "AI & Automation", "items": ["Gemini API", "Groq Whisper", "DeepSeek", "MediaPipe", "Windows UIA", "Prompt Architecture"] },
+      { "group": "Web & Realtime", "items": ["WebRTC", "WebSockets", "Three.js / WebGL", "Web Audio API", "REST APIs"] },
+      { "group": "Tooling", "items": ["Git & GitHub", "GitHub Actions", "PyInstaller", "VS Code", "Vercel", "Cloudflare Tunnel"] }
+    ],
+    "timeline": [
+      { "period": "2026 — Present", "title": "XOVIX — Open-Source Windows AI Assistant", "detail": "Architected a 3-API autonomous agent with voice-note automation, YouTube autoplay, FFT mic clarity, auto-updater, and WebRTC phone remote." },
+      { "period": "2026", "title": "Kernel Core — Local-First Security Suite", "detail": "Built an 8-tool SAST/DAST code auditing platform with AST-validated auto-remediation for modern and AI-generated codebases." },
+      { "period": "Hackathon", "title": "NASA Space Apps — Earth JS Jukebox", "detail": "Led Team Meta Beats in building a 3-tier app translating NASA satellite climate data into real-time audio sonification and 3D WebGL visuals." },
+      { "period": "Ongoing", "title": "B.Tech CSE (AI & ML) · AIT Bengaluru", "detail": "Strengthening foundations in algorithms, systems programming, applied ML, and full-stack product engineering." }
+    ]
+  },
+  "projects": [
+    {
+      "id": "xovix",
+      "title": "XOVIX",
+      "badge": "Latest Build",
+      "category": "AI & Systems",
+      "year": "2026",
+      "featured": true,
+      "repoName": "XOVIX",
+      "summary": "Autonomous open-source Windows AI assistant with a 3-API Genius Council, verified app automations, real voice notes, 3D core UI, and worldwide phone remote.",
+      "highlights": [
+        "3-API Genius Council (Gemini, Groq, DeepSeek) with analysis -> plan -> verify loop and Critic Gate",
+        "Deterministic Hub automations for WhatsApp, Telegram, Discord messaging, voice notes & YouTube autoplay",
+        "Native 44.1 kHz mic capture with NumPy FFT speech-band clarity filter for music-aware listening",
+        "PIN-protected worldwide phone remote (WebRTC + 30+ FPS WebSocket HD) & GitHub-powered auto-updater"
+      ],
+      "stack": ["Python", "AI Agents", "UI Automation", "WebRTC", "MediaPipe", "Three.js"],
+      "cover": "assets/covers/xovix.svg",
+      "repoUrl": "https://github.com/byshivamraj/XOVIX",
+      "liveUrl": ""
+    },
+    {
+      "id": "kernel-core",
+      "title": "Kernel Core",
+      "badge": "Archive Build",
+      "category": "Security",
+      "year": "2026",
+      "featured": false,
+      "repoName": "KERNEL-CORE",
+      "summary": "8-tool local-first SAST/DAST security auditing and AST-validated auto-remediation suite engineered for modern and AI-generated codebases.",
+      "highlights": [
+        "Multi-scanner static and dynamic analysis tailored for common modern vulnerability classes",
+        "AST-validated auto-remediation to patch issues without breaking code syntax",
+        "Clean web dashboard deployed on Vercel for quick audit review"
+      ],
+      "stack": ["SAST/DAST", "AST", "Security", "HTML/JS"],
+      "cover": "assets/covers/kernel.svg",
+      "repoUrl": "https://github.com/byshivamraj/KERNEL-CORE",
+      "liveUrl": "https://kernel-core.vercel.app/"
+    },
+    {
+      "id": "nasa-earth-jukebox",
+      "title": "NASA Earth JS Jukebox",
+      "badge": "Hackathon Build",
+      "category": "Hackathon",
+      "year": "2025",
+      "featured": false,
+      "repoName": "SOUND-SONIFICATION-NASA-BY-META-BEATS",
+      "summary": "3-tier NASA Space Apps Hackathon web application led by Team Meta Beats turning satellite climate datasets into real-time audio sonification and 3D WebGL visuals.",
+      "highlights": [
+        "Transforms precipitation, ocean thermal swell, and polar ice loss datasets into live sound",
+        "Interactive 3D WebGL visualization synchronized with real-time Web Audio synthesis",
+        "Built collaboratively for NASA Space Apps Challenge"
+      ],
+      "stack": ["NASA Data", "WebGL", "Web Audio", "JavaScript"],
+      "cover": "assets/covers/nasa.svg",
+      "repoUrl": "https://github.com/byshivamraj/SOUND-SONIFICATION-NASA-BY-META-BEATS",
+      "liveUrl": "https://sound-sonification-nasa-by-meta-bea.vercel.app/"
+    }
+  ],
+  "certificates": [],
+  "gallery": []
+}

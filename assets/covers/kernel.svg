@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" width="800" height="500">
+  <defs>
+    <linearGradient id="kb" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0D1020"/><stop offset="100%" stop-color="#171430"/>
+    </linearGradient>
+    <linearGradient id="ka" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#818CF8"/><stop offset="100%" stop-color="#38BDF8"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="500" fill="url(#kb)"/>
+  <g stroke="#818CF8" stroke-opacity="0.08" stroke-width="1">
+    <path d="M0 100H800M0 200H800M0 300H800M0 400H800"/>
+    <path d="M160 0V500M320 0V500M480 0V500M640 0V500"/>
+  </g>
+  <g transform="translate(560,250)">
+    <path d="M0 -116 L96 -74 V10 C96 76 52 122 0 144 C-52 122 -96 76 -96 10 V-74 Z" fill="#0F1326" stroke="url(#ka)" stroke-width="3"/>
+    <path d="M-32 8 L-8 32 L38 -20" fill="none" stroke="#34D399" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <g font-family="Inter, -apple-system, Segoe UI, sans-serif">
+    <text x="58" y="138" fill="#818CF8" font-family="JetBrains Mono, Consolas, monospace" font-size="16" font-weight="600" letter-spacing="2.6">SAST / DAST SUITE</text>
+    <text x="56" y="216" fill="#F8FAFC" font-size="64" font-weight="800" letter-spacing="-2">Kernel Core</text>
+    <rect x="58" y="242" width="112" height="4" rx="2" fill="url(#ka)"/>
+    <text x="58" y="294" fill="#CBD5E1" font-size="22">8-tool security auditing &amp;</text>
+    <text x="58" y="328" fill="#94A3B8" font-size="20">AST-validated auto-remediation.</text>
+    <rect x="58" y="376" width="320" height="52" rx="10" fill="#090C18" stroke="#28304B" stroke-width="1.2"/>
+    <text x="80" y="408" fill="#A5B4FC" font-family="JetBrains Mono, Consolas, monospace" font-size="16">0 critical · AST verified</text>
+  </g>
+</svg>

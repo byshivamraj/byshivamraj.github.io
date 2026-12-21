@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portfolio Studio — Upload Certificates, Projects &amp; Photos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body class="admin-body">
+  <header class="site-header scrolled">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-mark">SR</span>
+        <span class="brand-name">Portfolio Studio</span>
+      </a>
+      <div class="nav-actions">
+        <a class="btn btn-subtle" href="index.html">← Back to Site</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container admin-main">
+    <div class="admin-intro">
+      <p class="section-kicker">CONTENT STUDIO</p>
+      <h1 class="section-title">Upload certificates, projects &amp; photos easily</h1>
+      <p class="admin-sub">Add items visually below. Either publish straight to GitHub in 1 click using a fine-grained Personal Access Token (stays in your browser session only — never committed) or export the updated <code>content.json</code> + images to drag-drop on GitHub.com.</p>
+    </div>
+
+    <!-- GitHub Direct Publish Connection Box -->
+    <section class="admin-card">
+      <div class="admin-card-head">
+        <div>
+          <h2>1. GitHub Auto-Publish (Optional)</h2>
+          <p class="muted">Create a fine-grained token at <code>github.com/settings/tokens</code> scoped ONLY to <strong>byshivamraj.github.io → Contents: Read &amp; Write</strong>.</p>
+        </div>
+        <span class="mono-tag" id="gh-status-pill">Offline Export Mode</span>
+      </div>
+      <div class="form-grid-3">
+        <label class="field">
+          <span>GitHub Username</span>
+          <input type="text" id="gh-owner" value="byshivamraj" />
+        </label>
+        <label class="field">
+          <span>Repository</span>
+          <input type="text" id="gh-repo" value="byshivamraj.github.io" />
+        </label>
+        <label class="field">
+          <span>Personal Access Token</span>
+          <input type="password" id="gh-token" placeholder="github_pat_... (session only)" autocomplete="off" />
+        </label>
+      </div>
+      <div class="inline-actions">
+        <button type="button" class="btn btn-ghost" id="btn-test-gh">Connect &amp; Verify</button>
+        <button type="button" class="btn btn-subtle" id="btn-export-json">Export content.json</button>
+        <label class="btn btn-subtle" style="cursor:pointer;">
+          Import content.json
+          <input type="file" id="import-json-input" accept="application/json" hidden />
+        </label>
+        <button type="button" class="btn btn-subtle" id="btn-clear-token">Clear Token</button>
+      </div>
+    </section>
+
+    <!-- Tabs -->
+    <div class="admin-tabs" role="tablist">
+      <button type="button" class="tab-pill active" data-atab="cert">Certificates</button>
+      <button type="button" class="tab-pill" data-atab="project">Projects</button>
+      <button type="button" class="tab-pill" data-atab="gallery">Photos / Moments</button>
+      <button type="button" class="tab-pill" data-atab="avatar">Profile Photo</button>
+    </div>
+
+    <!-- CERTIFICATE FORM -->
+    <section class="admin-card admin-pane active" data-apane="cert">
+      <h2>Add Certificate (Hackathon / Course / Award)</h2>
+      <form id="cert-form" class="admin-form">
+        <div class="dropzone" id="cert-dropzone">
+          <input type="file" id="cert-file" accept="image/*,application/pdf" hidden />
+          <div id="cert-drop-hint">
+            <strong>Drop certificate image or PDF here</strong>
+            <span>or click to choose from phone / PC (PNG, JPG, WebP, PDF)</span>
+          </div>
+          <img id="cert-preview" class="drop-preview hidden" alt="Preview" />
+        </div>
+        <div class="form-grid-2">
+          <label class="field"><span>Title *</span><input id="c-title" required placeholder="e.g. NASA Space Apps Global Nominee" /></label>
+          <label class="field"><span>Category *</span>
+            <select id="c-cat">
+              <option value="Hackathons">Hackathons</option>
+              <option value="Courses">Courses</option>
+              <option value="Awards">Awards</option>
+            </select>
+          </label>
+          <label class="field"><span>Issuer / Organization *</span><input id="c-issuer" required placeholder="e.g. NASA, Coursera, Unstop" /></label>
+          <label class="field"><span>Date *</span><input id="c-date" required placeholder="e.g. Oct 2025" /></label>
+          <label class="field"><span>Credential Verify URL (optional)</span><input id="c-url" type="url" placeholder="https://..." /></label>
+          <label class="field"><span>Short Note (optional)</span><input id="c-note" placeholder="e.g. Led Team Meta Beats (top 10)" /></label>
+        </div>
+        <div class="inline-actions">
+          <button type="submit" class="btn btn-primary" id="btn-save-cert">Add Certificate</button>
+          <label class="check-inline"><input type="checkbox" id="c-compress" checked /> Compress large phone photos (faster load)</label>
+        </div>
+      </form>
+      <h3 class="sub-list-head">Saved Certificates (<span id="count-certs">0</span>)</h3>
+      <div id="list-certs" class="manage-list"></div>
+    </section>
+
+    <!-- PROJECT FORM -->
+    <section class="admin-card admin-pane" data-apane="project">
+      <h2>Add Project</h2>
+      <form id="proj-form" class="admin-form">
+        <div class="dropzone" id="proj-dropzone">
+          <input type="file" id="proj-file" accept="image/*" hidden />
+          <div id="proj-drop-hint">
+            <strong>Drop project screenshot / cover (optional)</strong>
+            <span>PNG, JPG, WebP, or SVG</span>
+          </div>
+          <img id="proj-preview" class="drop-preview hidden" alt="Preview" />
+        </div>
+        <div class="form-grid-2">
+          <label class="field"><span>Project Title *</span><input id="p-title" required placeholder="e.g. NeuralDesk" /></label>
+          <label class="field"><span>Category *</span>
+            <select id="p-cat">
+              <option value="AI & Systems">AI &amp; Systems</option>
+              <option value="Security">Security</option>
+              <option value="Hackathon">Hackathon</option>
+              <option value="Web">Web</option>
+            </select>
+          </label>
+          <label class="field"><span>Badge</span><input id="p-badge" value="New Build" /></label>
+          <label class="field"><span>Year</span><input id="p-year" value="2026" /></label>
+          <label class="field"><span>GitHub Repo URL</span><input id="p-repo" type="url" placeholder="https://github.com/byshivamraj/..." /></label>
+          <label class="field"><span>Live Demo URL (optional)</span><input id="p-live" type="url" placeholder="https://..." /></label>
+        </div>
+        <label class="field"><span>Summary *</span><textarea id="p-summary" rows="2" required placeholder="What does this build solve and why does it matter?"></textarea></label>
+        <label class="field"><span>Stack (comma-separated)</span><input id="p-stack" placeholder="Python, FastAPI, React, WebRTC" /></label>
+        <label class="field"><span>Highlights (one bullet per line)</span><textarea id="p-highlights" rows="3" placeholder="Built X in 24h&#10;Reduced latency by 60%"></textarea></label>
+        <label class="check-inline"><input type="checkbox" id="p-featured" /> Feature full-width at top</label>
+        <div class="inline-actions">
+          <button type="submit" class="btn btn-primary" id="btn-save-proj">Add Project</button>
+        </div>
+      </form>
+      <h3 class="sub-list-head">Saved Projects (<span id="count-projs">0</span>)</h3>
+      <div id="list-projs" class="manage-list"></div>
+    </section>
+
+    <!-- GALLERY FORM -->
+    <section class="admin-card admin-pane" data-apane="gallery">
+      <h2>Add Photo / Moment</h2>
+      <form id="gal-form" class="admin-form">
+        <div class="dropzone" id="gal-dropzone">
+          <input type="file" id="gal-file" accept="image/*" hidden />
+          <div id="gal-drop-hint">
+            <strong>Drop photo here *</strong>
+            <span>Hackathon team photo, stage moment, campus build, or setup snap</span>
+          </div>
+          <img id="gal-preview" class="drop-preview hidden" alt="Preview" />
+        </div>
+        <div class="form-grid-2">
+          <label class="field"><span>Caption *</span><input id="g-caption" required placeholder="e.g. NASA Space Apps Finals Demo" /></label>
+          <label class="field"><span>Event / Date</span><input id="g-meta" placeholder="e.g. Bengaluru · Oct 2025" /></label>
+        </div>
+        <div class="inline-actions">
+          <button type="submit" class="btn btn-primary" id="btn-save-gal">Add Photo</button>
+        </div>
+      </form>
+      <h3 class="sub-list-head">Saved Photos (<span id="count-gal">0</span>)</h3>
+      <div id="list-gal" class="manage-list"></div>
+    </section>
+
+    <!-- AVATAR FORM -->
+    <section class="admin-card admin-pane" data-apane="avatar">
+      <h2>Update Profile Photo</h2>
+      <form id="avatar-form" class="admin-form">
+        <div class="dropzone" id="avatar-dropzone">
+          <input type="file" id="avatar-file" accept="image/*" hidden />
+          <div id="avatar-drop-hint">
+            <strong>Drop your headshot / portrait photo here</strong>
+            <span>Square 1:1 works best — auto-resized cleanly</span>
+          </div>
+          <img id="avatar-preview" class="drop-preview hidden" alt="Preview" />
+        </div>
+        <div class="inline-actions">
+          <button type="submit" class="btn btn-primary" id="btn-save-avatar">Update Avatar</button>
+        </div>
+      </form>
+    </section>
+
+    <div class="admin-card admin-log-card">
+      <div class="admin-card-head">
+        <h3>Activity &amp; Offline Downloads</h3>
+        <button type="button" class="btn btn-primary" id="btn-publish-json" hidden>Push data/content.json to GitHub</button>
+      </div>
+      <p class="muted" id="admin-status">Ready. Loaded data/content.json.</p>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="js/admin.js" defer></script>
+</body>
+</html>
