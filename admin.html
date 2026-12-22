@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=5" />
+  <link rel="stylesheet" href="css/styles.css?v=6" />
 </head>
 <body class="studio-body">
   <header class="site-header scrolled">
@@ -39,7 +39,10 @@
     <aside class="studio-sidebar" role="tablist" aria-label="Studio sections">
       <button type="button" class="studio-nav-btn active" data-atab="overview"><span>Overview &amp; Publish</span><small>01</small></button>
       <button type="button" class="studio-nav-btn" data-atab="profile"><span>Profile &amp; Socials</span><small>02</small></button>
-      <button type="button" class="studio-nav-btn" data-atab="project"><span>Projects</span><small id="nav-c-proj">0</small></button>
+      <button type="button" class="studio-nav-btn" data-atab="project"><span>Work &amp; Archive</span><small id="nav-c-proj">0</small></button>
+      <button type="button" class="studio-nav-btn" data-atab="education"><span>Education</span><small id="nav-c-edu">0</small></button>
+      <button type="button" class="studio-nav-btn" data-atab="competitions"><span>Competitions</span><small id="nav-c-comp">0</small></button>
+      <button type="button" class="studio-nav-btn" data-atab="posts"><span>Posts &amp; Feeds</span><small id="nav-c-post">0</small></button>
       <button type="button" class="studio-nav-btn" data-atab="skills"><span>Skills Vault</span><small id="nav-c-skill">0</small></button>
       <button type="button" class="studio-nav-btn" data-atab="cert"><span>Certificates</span><small id="nav-c-cert">0</small></button>
       <button type="button" class="studio-nav-btn" data-atab="gallery"><span>Moments</span><small id="nav-c-gal">0</small></button>
@@ -194,6 +197,78 @@
           </div>
           <div id="list-projs" class="manage-list"></div>
         </div>
+      </section>
+
+      <!-- EDUCATION PANE -->
+      <section class="studio-pane" data-apane="education">
+        <div class="admin-card">
+          <div class="admin-card-head"><h2 id="edu-form-title">Add Education</h2><button type="button" class="btn-mini" id="edu-cancel-edit" hidden>Cancel Edit</button></div>
+          <form id="edu-form" style="display:grid;gap:12px;">
+            <div class="form-grid-2">
+              <label class="field"><span>Degree / Program *</span><input id="ed-degree" required placeholder="B.Tech CSE (AI & ML)" /></label>
+              <label class="field"><span>Institution *</span><input id="ed-inst" required placeholder="Acharya Institute of Technology" /></label>
+              <label class="field"><span>Location</span><input id="ed-loc" placeholder="Bengaluru, India" /></label>
+              <label class="field"><span>Period</span><input id="ed-period" placeholder="2024 – 2028" /></label>
+            </div>
+            <label class="field"><span>Summary</span><textarea id="ed-sum" rows="2"></textarea></label>
+            <label class="field"><span>Focus / Coursework (comma-separated)</span><input id="ed-focus" placeholder="AI & ML, Algorithms, Systems" /></label>
+            <label class="field"><span>Activities / Clubs</span><input id="ed-act" placeholder="Hackathons, open-source..." /></label>
+            <button type="submit" class="btn-atelier btn-primary compact" id="btn-save-edu" style="width:fit-content;">Add Education</button>
+          </form>
+        </div>
+        <div class="admin-card"><h3>Saved Education</h3><div id="list-edu" class="manage-list"></div></div>
+      </section>
+
+      <!-- COMPETITIONS PANE -->
+      <section class="studio-pane" data-apane="competitions">
+        <div class="admin-card">
+          <div class="admin-card-head"><h2 id="comp-form-title">Add Competition / Hackathon</h2><button type="button" class="btn-mini" id="comp-cancel-edit" hidden>Cancel Edit</button></div>
+          <form id="comp-form" style="display:grid;gap:12px;">
+            <div class="form-grid-3">
+              <label class="field"><span>Title *</span><input id="co-title" required placeholder="NASA Space Apps Challenge" /></label>
+              <label class="field"><span>Category</span><input id="co-cat" list="comp-cats" value="Hackathon" /></label>
+              <datalist id="comp-cats"><option value="Hackathon"/><option value="Coding Contest"/><option value="College Event"/><option value="Unstop Challenge"/></datalist>
+              <label class="field"><span>Date / Year</span><input id="co-date" placeholder="2025" /></label>
+              <label class="field"><span>Organizer</span><input id="co-org" placeholder="NASA / Unstop / AIT" /></label>
+              <label class="field"><span>Role / Team</span><input id="co-role" placeholder="Team Lead" /></label>
+              <label class="field"><span>Link (optional)</span><input id="co-url" type="url" placeholder="https://..." /></label>
+            </div>
+            <label class="field"><span>Summary *</span><textarea id="co-sum" rows="2" required></textarea></label>
+            <label class="field"><span>Linked Build ID (optional, e.g. nasa-earth-jukebox)</span><input id="co-proj" /></label>
+            <button type="submit" class="btn-atelier btn-primary compact" id="btn-save-comp" style="width:fit-content;">Add Competition</button>
+          </form>
+        </div>
+        <div class="admin-card"><h3>Saved Competitions</h3><div id="list-comps" class="manage-list"></div></div>
+      </section>
+
+      <!-- POSTS & AUTO-FEEDS PANE -->
+      <section class="studio-pane" data-apane="posts">
+        <div class="admin-card">
+          <h2>Add Social Post / Update</h2>
+          <form id="post-form" style="display:grid;gap:12px;">
+            <div class="form-grid-3">
+              <label class="field"><span>Platform *</span>
+                <select id="po-plat"><option>LinkedIn</option><option>X / Twitter</option><option>Telegram</option><option>Unstop</option><option>YouTube</option><option>Instagram</option><option>Blog</option></select>
+              </label>
+              <label class="field"><span>Date</span><input id="po-date" placeholder="Dec 2026" /></label>
+              <label class="field"><span>Post URL *</span><input id="po-url" type="url" required placeholder="https://..." /></label>
+            </div>
+            <label class="field"><span>Headline / Title *</span><input id="po-title" required placeholder="Shipped XOVIX autonomous upgrade!" /></label>
+            <label class="field"><span>Short Snippet</span><textarea id="po-sum" rows="2"></textarea></label>
+            <button type="submit" class="btn-atelier btn-primary compact" style="width:fit-content;">Add Post</button>
+          </form>
+        </div>
+        <div class="admin-card">
+          <h2>Automatic RSS / YouTube Feed Sync (Every 6h)</h2>
+          <p class="muted">Paste public RSS/Atom URLs (e.g. YouTube channel XML, Medium, Dev.to, Substack) — GitHub Actions automatically pulls new posts into your site. <em>(Note: LinkedIn/Instagram block anonymous automated scraping, so add those posts manually above.)</em></p>
+          <form id="feed-form" class="form-grid-3" style="align-items:end;">
+            <label class="field"><span>Platform Label</span><input id="fd-plat" required placeholder="YouTube / Dev.to" /></label>
+            <label class="field"><span>Public RSS/Atom URL</span><input id="fd-url" type="url" required placeholder="https://..." /></label>
+            <button type="submit" class="btn-atelier btn-ghost compact">Add Auto-Feed</button>
+          </form>
+          <div id="list-feeds" class="manage-list"></div>
+        </div>
+        <div class="admin-card"><h3>Saved Posts</h3><div id="list-posts" class="manage-list"></div></div>
       </section>
 
       <!-- 04 / SKILLS -->
@@ -352,6 +427,13 @@
         </div>
 
         <div class="admin-card">
+          <h2>Auto-Sync Automation</h2>
+          <p class="muted">When enabled, pushing any new public repo automatically promotes it to <strong>Latest Build</strong> and moves older work into <strong>Archive</strong> — both live in the browser and every 6 hours via GitHub Actions.</p>
+          <label class="check-inline"><input type="checkbox" id="set-autosync" checked /> Enable automatic Latest / Archive repo sync</label>
+          <label class="field"><span>Excluded Repos (comma-separated)</span><input id="set-exclude" placeholder="byshivamraj, byshivamraj.github.io, .github" /></label>
+        </div>
+
+        <div class="admin-card">
           <h2>Section Visibility &amp; Order</h2>
           <div id="list-sections" class="manage-list"></div>
         </div>
@@ -383,6 +465,6 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="js/admin.js?v=5" defer></script>
+  <script src="js/admin.js?v=6" defer></script>
 </body>
 </html>

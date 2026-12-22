@@ -1,19 +1,28 @@
 {
-  "schemaVersion": 2,
+  "schemaVersion": 3,
   "settings": {
-    "heroKicker": "B.TECH CSE (AI & ML) · SOFTWARE DEVELOPER · AI SYSTEMS BUILDER",
+    "heroKicker": "B.TECH CSE (AI & ML) · AIT BENGALURU · BUILDER & COMPETITOR",
     "heroHeadlineTop": "Engineering Intelligence.",
     "heroHeadlineBottom": "Building What Comes Next.",
     "labHeading": "Prototypes, AI studies & creative builds in motion.",
     "connectHeading": "Have an Interesting Problem?",
-    "connectAccent": "Let's Engineer Something.",
+    "connectAccent": "Let's Build Something Real.",
     "footerNote": "Designed & engineered by Shivam Raj · Bengaluru, India.",
     "defaultTheme": "dark",
+    "autoSync": {
+      "enabled": true,
+      "excludeRepos": ["byshivamraj", "byshivamraj.github.io", ".github"],
+      "maxArchive": 20,
+      "feeds": []
+    },
     "visibleSections": {
       "work": true,
+      "education": true,
+      "competitions": true,
       "engineering": true,
       "skills": true,
       "credentials": true,
+      "posts": true,
       "journey": true,
       "lab": true,
       "moments": true,
@@ -22,20 +31,23 @@
     },
     "sectionOrder": [
       "work",
-      "engineering",
+      "education",
+      "competitions",
       "skills",
       "credentials",
+      "posts",
       "journey",
       "lab",
       "moments",
+      "engineering",
       "about",
       "connect"
     ]
   },
   "profile": {
     "name": "Shivam Raj",
-    "role": "Software Developer & AI/ML Builder",
-    "tagline": "Building autonomous AI agents, developer tools, and fast web experiences from first principles.",
+    "role": "CSE (AI & ML) Undergraduate · Software & AI Systems Builder",
+    "tagline": "Building autonomous AI agents, security suites, hackathon prototypes, and real-time interactive software — learning in public from Bengaluru.",
     "college": "Acharya Institute of Technology",
     "degree": "B.Tech CSE (AI & ML)",
     "location": "Bengaluru, India",
@@ -45,14 +57,14 @@
     "avatar": "assets/avatar-placeholder.svg",
     "email": "itsmeshivamraj001@gmail.com",
     "about": [
-      "I am a Computer Science undergraduate specializing in AI & ML who learns by building real, end-to-end software — from autonomous desktop agents to security auditing suites and real-time WebGL applications.",
-      "I care deeply about speed, clean engineering, honest reliability, and interfaces that feel effortless on both desktop and mobile."
+      "I am a Computer Science undergraduate specializing in AI & ML at Acharya Institute of Technology, Bengaluru. I learn by shipping end-to-end software — from autonomous desktop agents to security suites and data-driven hackathon builds.",
+      "I care deeply about speed, clean engineering, honest reliability, and thoughtful design across both desktop and mobile."
     ],
     "manifesto": [
       "Ship working systems over slide decks.",
       "Measure speed, verify live, eliminate fake fallbacks.",
       "Craft interfaces where typography & motion carry real meaning.",
-      "Build in public and open-source tools worth sharing."
+      "Build in public and share lessons openly."
     ],
     "socials": [
       { "label": "GitHub", "handle": "@byshivamraj", "url": "https://github.com/byshivamraj", "icon": "github" },
@@ -75,7 +87,7 @@
         "id": "tl-xovix",
         "period": "2026 — Present",
         "date": "2026",
-        "title": "XOVIX — Open-Source Windows AI Assistant",
+        "title": "XOVIX — Autonomous Windows AI Assistant",
         "detail": "Architected a 3-API autonomous agent with voice-note automation, YouTube autoplay, FFT mic clarity, auto-updater, and WebRTC phone remote.",
         "linkedProjectId": "xovix"
       },
@@ -89,7 +101,7 @@
       },
       {
         "id": "tl-nasa",
-        "period": "Hackathon",
+        "period": "Hackathon · 2025",
         "date": "2025",
         "title": "NASA Space Apps — Earth JS Jukebox",
         "detail": "Led Team Meta Beats in building a 3-tier app translating NASA satellite climate data into real-time audio sonification and 3D WebGL visuals.",
@@ -105,6 +117,33 @@
       }
     ]
   },
+  "education": [
+    {
+      "id": "edu-ait",
+      "degree": "B.Tech in Computer Science & Engineering (AI & ML)",
+      "institution": "Acharya Institute of Technology",
+      "location": "Bengaluru, India",
+      "period": "Ongoing",
+      "summary": "Undergraduate specialization focused on Artificial Intelligence, Machine Learning, algorithms, systems programming, and end-to-end software development.",
+      "focus": ["Artificial Intelligence & ML", "Data Structures & Algorithms", "Systems Programming (C / C++ / Python)", "Web & Real-Time Engineering", "Applied Security & Automation"],
+      "activities": "Hackathons, collaborative team builds, open-source software, and self-directed AI systems research."
+    }
+  ],
+  "competitions": [
+    {
+      "id": "comp-nasa-2025",
+      "title": "NASA Space Apps Challenge",
+      "category": "Hackathon",
+      "role": "Team Lead · Team Meta Beats",
+      "organizer": "NASA Space Apps",
+      "date": "2025",
+      "projectTitle": "Earth JS Jukebox",
+      "linkedProjectId": "nasa-earth-jukebox",
+      "url": "https://sound-sonification-nasa-by-meta-bea.vercel.app/",
+      "summary": "Led Team Meta Beats in designing a 3-tier interactive web application translating NASA satellite climate datasets into real-time Web Audio sonification and 3D WebGL visuals."
+    }
+  ],
+  "posts": [],
   "skills": [
     { "id": "sk-python", "name": "Python", "category": "Programming", "description": "Primary language for autonomous agents, automation pipelines, audio DSP, and backend tooling.", "icon": "code", "featured": true },
     { "id": "sk-c", "name": "C", "category": "Programming", "description": "Systems programming foundations, memory layout, and core data structures.", "icon": "cpu", "featured": false },
@@ -122,9 +161,9 @@
     { "id": "sk-ws", "name": "WebSockets", "category": "Web & Realtime", "description": "Bidirectional real-time state synchronization and remote command channels.", "icon": "signal", "featured": false },
     { "id": "sk-webgl", "name": "Three.js / WebGL", "category": "Creative Tech", "description": "Interactive 3D visualizations, shaders, and spatial engineering cores.", "icon": "cube", "featured": true },
     { "id": "sk-webaudio", "name": "Web Audio API", "category": "Creative Tech", "description": "Real-time data sonification and dynamic audio synthesis in the browser.", "icon": "wave", "featured": false },
-    { "id": "sk-rest", "name": "REST APIs", "category": "Web & Realtime", "description": "Structured integrations including GitHub APIs and client-server contracts.", "icon": "globe", "featured": false },
-    { "id": "sk-git", "name": "Git & GitHub", "category": "Tools", "description": "Version control, open-source workflows, repository automation, and Pages hosting.", "icon": "git", "featured": true },
-    { "id": "sk-gha", "name": "GitHub Actions", "category": "Tools", "description": "Automated repository maintenance and CI/CD workflows.", "icon": "bolt", "featured": false },
+    { "id": "sk-rest", "name": "REST APIs", "category": "Web & Realtime", "description": "Structured integrations and client-server API contracts.", "icon": "globe", "featured": false },
+    { "id": "sk-git", "name": "Git & GitHub", "category": "Tools", "description": "Version control, open-source workflows, repository automation, and CI/CD.", "icon": "git", "featured": true },
+    { "id": "sk-gha", "name": "GitHub Actions", "category": "Tools", "description": "Automated scheduled sync pipelines and CI/CD workflows.", "icon": "bolt", "featured": false },
     { "id": "sk-pyi", "name": "PyInstaller", "category": "Tools", "description": "Packaging standalone Windows executables with embedded UI and runtime assets.", "icon": "box", "featured": false },
     { "id": "sk-vscode", "name": "VS Code", "category": "Tools", "description": "Daily development environment for multi-language software builds.", "icon": "terminal", "featured": false },
     { "id": "sk-vercel", "name": "Vercel", "category": "Tools", "description": "Rapid deployment for web dashboards and hackathon applications.", "icon": "bolt", "featured": false },
@@ -149,7 +188,7 @@
         "Ship working systems over slide decks.",
         "Measure speed, verify live, eliminate fake fallbacks.",
         "Craft interfaces where typography & motion carry real meaning.",
-        "Build in public and open-source tools worth sharing."
+        "Build in public and share lessons openly."
       ],
       "stamp": "while (alive) { code(); verify(); ship(); }"
     },
@@ -170,8 +209,8 @@
       "title": "Next",
       "accent": "Build.",
       "body": [
-        "Always open to ambitious hackathons, internships, research collaborations, and open-source problems worth engineering carefully.",
-        "Every page of this book can be edited directly inside the Content Studio whenever a new chapter begins."
+        "Always open to ambitious hackathons, competitions, internships, research collaborations, and creative engineering problems.",
+        "Whenever a new build ships, this site promotes it automatically and archives earlier work."
       ],
       "sign": "Bengaluru, India"
     }
@@ -191,12 +230,12 @@
         "3-API Genius Council (Gemini, Groq, DeepSeek) with analysis -> plan -> verify loop and Critic Gate",
         "Deterministic Hub automations for WhatsApp, Telegram, Discord messaging, voice notes & YouTube autoplay",
         "Native 44.1 kHz mic capture with NumPy FFT speech-band clarity filter for music-aware listening",
-        "PIN-protected worldwide phone remote (WebRTC + 30+ FPS WebSocket HD) & GitHub-powered auto-updater"
+        "PIN-protected worldwide phone remote (WebRTC + 30+ FPS WebSocket HD) & automated updates"
       ],
       "contribution": "System architecture, multi-model orchestration, desktop UI automation engine, audio DSP pipeline, 3D core interface, and remote control tunneling.",
       "challenges": "Coordinating three AI providers reliably without lag, keeping voice recognition intelligible while music plays, and automating real desktop apps accurately with verification rather than blind clicks.",
       "architecture": "Role-based brain (planning, fast routing, vision, validation) paired with a Python execution engine, Windows UIA + screen vision feedback loop, SQLite memory, PyWebView/Three.js desktop shell, and authenticated WebRTC/WebSocket remote bridge.",
-      "outcomes": "Open-source Windows assistant published on GitHub with live auto-update support.",
+      "outcomes": "Open-source Windows assistant published with live auto-update support.",
       "stack": ["Python", "AI Agents", "UI Automation", "WebRTC", "MediaPipe", "Three.js"],
       "cover": "assets/covers/xovix.svg",
       "screenshots": [],
@@ -221,7 +260,7 @@
       "contribution": "Designed the local-first auditing pipeline, AST validation logic, and interactive web dashboard.",
       "challenges": "Balancing thorough security coverage across AI-generated codebases while preventing automated patches from introducing syntax regressions.",
       "architecture": "8-tool scanner pipeline feeding findings through an AST validation stage before presenting remediation options in a Vercel-hosted web interface.",
-      "outcomes": "Live interactive deployment on Vercel alongside open-source repository.",
+      "outcomes": "Live interactive deployment on Vercel alongside full source code.",
       "stack": ["SAST/DAST", "AST", "Security", "HTML/JS"],
       "cover": "assets/covers/kernel.svg",
       "screenshots": [],

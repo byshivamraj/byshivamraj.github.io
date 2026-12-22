@@ -38,7 +38,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=5" />
+  <link rel="stylesheet" href="css/styles.css?v=6" />
 </head>
 <body class="is-loading">
   <!-- Non-blocking Atelier System Initialization Curtain (~550ms) -->
@@ -108,11 +108,10 @@
       <nav class="nav-links" id="nav-links" aria-label="Primary navigation">
         <span class="nav-indicator" id="nav-indicator" aria-hidden="true"></span>
         <a href="#work" data-nav="work">Work</a>
-        <a href="#engineering" data-nav="engineering">Systems</a>
+        <a href="#education" data-nav="education">Education</a>
+        <a href="#competitions" data-nav="competitions">Compete</a>
         <a href="#skills" data-nav="skills">Skills</a>
-        <a href="#credentials" data-nav="credentials">Credentials</a>
-        <a href="#journey" data-nav="journey">Journey</a>
-        <a href="#lab" data-nav="lab">Lab</a>
+        <a href="#posts" data-nav="posts">Posts</a>
         <a href="#about" data-nav="about">Book</a>
         <a href="#connect" data-nav="connect">Connect</a>
         <a href="admin.html" class="mobile-studio-link">
@@ -145,15 +144,17 @@
     </div>
     <nav class="drawer-links" aria-label="Mobile sections">
       <a href="#hero"><span>01</span><strong>Home</strong><em>→</em></a>
-      <a href="#work"><span>02</span><strong>Selected Work</strong><em>→</em></a>
-      <a href="#engineering"><span>03</span><strong>Engineering</strong><em>→</em></a>
-      <a href="#skills"><span>04</span><strong>Skill Vault</strong><em>→</em></a>
-      <a href="#credentials"><span>05</span><strong>Credentials</strong><em>→</em></a>
-      <a href="#journey"><span>06</span><strong>Journey</strong><em>→</em></a>
-      <a href="#lab"><span>07</span><strong>Digital Lab</strong><em>→</em></a>
-      <a href="#moments"><span>08</span><strong>Moments</strong><em>→</em></a>
-      <a href="#about"><span>09</span><strong>Book &amp; About</strong><em>→</em></a>
-      <a href="#connect"><span>10</span><strong>Connect</strong><em>→</em></a>
+      <a href="#work"><span>02</span><strong>Work &amp; Archive</strong><em>→</em></a>
+      <a href="#education"><span>03</span><strong>Education</strong><em>→</em></a>
+      <a href="#competitions"><span>04</span><strong>Competitions</strong><em>→</em></a>
+      <a href="#skills"><span>05</span><strong>Skill Vault</strong><em>→</em></a>
+      <a href="#credentials"><span>06</span><strong>Credentials</strong><em>→</em></a>
+      <a href="#posts"><span>07</span><strong>Posts &amp; Updates</strong><em>→</em></a>
+      <a href="#journey"><span>08</span><strong>Journey</strong><em>→</em></a>
+      <a href="#lab"><span>09</span><strong>Digital Lab</strong><em>→</em></a>
+      <a href="#moments"><span>10</span><strong>Moments</strong><em>→</em></a>
+      <a href="#about"><span>11</span><strong>Book &amp; About</strong><em>→</em></a>
+      <a href="#connect"><span>12</span><strong>Connect</strong><em>→</em></a>
       <a href="admin.html" class="drawer-studio"><span>CMS</span><strong>Content Studio</strong><em>↗</em></a>
     </nav>
   </div>
@@ -166,15 +167,17 @@
       </div>
     </div>
     <a href="#hero" data-ch="hero" title="Home"><span>01</span></a>
-    <a href="#work" data-ch="work" title="Work"><span>02</span></a>
-    <a href="#engineering" data-ch="engineering" title="Engineering"><span>03</span></a>
-    <a href="#skills" data-ch="skills" title="Skill Vault"><span>04</span></a>
-    <a href="#credentials" data-ch="credentials" title="Credentials"><span>05</span></a>
-    <a href="#journey" data-ch="journey" title="Journey"><span>06</span></a>
-    <a href="#lab" data-ch="lab" title="Digital Lab"><span>07</span></a>
-    <a href="#moments" data-ch="moments" title="Moments"><span>08</span></a>
-    <a href="#about" data-ch="about" title="Book & About"><span>09</span></a>
-    <a href="#connect" data-ch="connect" title="Connect"><span>10</span></a>
+    <a href="#work" data-ch="work" title="Work & Archive"><span>02</span></a>
+    <a href="#education" data-ch="education" title="Education"><span>03</span></a>
+    <a href="#competitions" data-ch="competitions" title="Competitions"><span>04</span></a>
+    <a href="#skills" data-ch="skills" title="Skill Vault"><span>05</span></a>
+    <a href="#credentials" data-ch="credentials" title="Credentials"><span>06</span></a>
+    <a href="#posts" data-ch="posts" title="Posts"><span>07</span></a>
+    <a href="#journey" data-ch="journey" title="Journey"><span>08</span></a>
+    <a href="#lab" data-ch="lab" title="Digital Lab"><span>09</span></a>
+    <a href="#moments" data-ch="moments" title="Moments"><span>10</span></a>
+    <a href="#about" data-ch="about" title="Book & About"><span>11</span></a>
+    <a href="#connect" data-ch="connect" title="Connect"><span>12</span></a>
     <span class="rail-pct" id="rail-pct">00%</span>
   </aside>
 
@@ -229,10 +232,10 @@
           </div>
 
           <div class="hero-telemetry hero-in" style="--d:520ms">
-            <div class="tele-item"><strong id="metric-repos" data-count="0">0</strong><span>Public Repos</span></div>
-            <div class="tele-item"><strong id="metric-projects" data-count="3">3</strong><span>Featured Builds</span></div>
+            <div class="tele-item"><strong id="metric-projects" data-count="3">3</strong><span>Builds &amp; Archive</span></div>
+            <div class="tele-item"><strong id="metric-comps" data-count="1">1</strong><span>Competitions</span></div>
             <div class="tele-item"><strong id="metric-certs" data-count="0">0</strong><span>Credentials</span></div>
-            <div class="tele-item"><strong id="metric-loc">BLR</strong><span>Bengaluru, IN</span></div>
+            <div class="tele-item"><strong id="metric-loc">AIT</strong><span>B.Tech AI &amp; ML</span></div>
           </div>
         </div>
 
@@ -313,17 +316,65 @@
 
     <!-- Reorderable Sections Container -->
     <div id="sections-root">
-      <!-- 02 / SELECTED WORK — Asymmetric Editorial Showcase -->
+      <!-- 02 / SELECTED WORK — Auto-Promoted Latest Build + Archive Shelf -->
       <section class="section section-node" id="work" data-section="work" data-label="02 // WORK">
         <div class="container">
           <div class="section-head fx-reveal">
             <div>
-              <p class="section-kicker"><span>02</span> SELECTED WORK</p>
-              <h2 class="section-title">Engineered <em>Systems</em> &amp; Builds</h2>
+              <p class="section-kicker"><span>02</span> SELECTED WORK &amp; ARCHIVE</p>
+              <h2 class="section-title">Latest <em>Build</em> &amp; Earlier Work</h2>
             </div>
-            <div class="filter-bar" id="project-filters" role="tablist" aria-label="Filter projects by category"></div>
+            <div class="head-right">
+              <span class="sync-note-bar" id="auto-sync-badge"><i></i>AUTO-SYNC ACTIVE</span>
+              <div class="filter-bar" id="project-filters" role="tablist" aria-label="Filter projects by category"></div>
+            </div>
           </div>
           <div class="work-showcase" id="projects-grid"></div>
+        </div>
+      </section>
+
+      <!-- 03 / EDUCATION — College & Academic Profile -->
+      <section class="section section-alt section-node" id="education" data-section="education" data-label="03 // EDUCATION">
+        <div class="container">
+          <div class="section-head fx-reveal">
+            <div>
+              <p class="section-kicker"><span>03</span> EDUCATION</p>
+              <h2 class="section-title">Academic <em>Foundations</em></h2>
+            </div>
+            <a href="admin.html#education" class="link-arrow" data-cursor="EDIT"><span>Update Education</span><span>↗</span></a>
+          </div>
+          <div class="edu-grid" id="education-grid"></div>
+        </div>
+      </section>
+
+      <!-- 04 / COMPETITIONS & HACKATHONS -->
+      <section class="section section-node" id="competitions" data-section="competitions" data-label="04 // COMPETITIONS">
+        <div class="container">
+          <div class="section-head fx-reveal">
+            <div>
+              <p class="section-kicker"><span>04</span> COMPETITIONS &amp; HACKATHONS</p>
+              <h2 class="section-title">Challenges, <em>Teams</em> &amp; Arenas</h2>
+            </div>
+            <div class="head-right">
+              <div class="filter-bar" id="comp-filters" role="tablist" aria-label="Filter competitions"></div>
+              <a href="admin.html#competitions" class="link-arrow" data-cursor="ADD"><span>Add Entry</span><span>↗</span></a>
+            </div>
+          </div>
+          <div class="comp-grid" id="competitions-grid"></div>
+        </div>
+      </section>
+
+      <!-- 05 / POSTS & SOCIAL UPDATES -->
+      <section class="section section-alt section-node" id="posts" data-section="posts" data-label="05 // POSTS">
+        <div class="container">
+          <div class="section-head fx-reveal">
+            <div>
+              <p class="section-kicker"><span>05</span> POSTS &amp; SOCIAL UPDATES</p>
+              <h2 class="section-title">Community, <em>Threads</em> &amp; Updates</h2>
+            </div>
+            <a href="admin.html#posts" class="link-arrow" data-cursor="POST"><span>Add Post / Feed</span><span>↗</span></a>
+          </div>
+          <div class="posts-grid" id="posts-grid"></div>
         </div>
       </section>
 
@@ -675,6 +726,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/app.js?v=5" defer></script>
+  <script src="js/app.js?v=6" defer></script>
 </body>
 </html>

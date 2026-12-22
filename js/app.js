@@ -37,6 +37,7 @@
     data: null,
     ghRepos: {},
     projFilter: "All",
+    compFilter: "All",
     certFilter: "All",
     skillFilter: "All",
     galFilter: "All",
@@ -47,6 +48,86 @@
     bookSpread: 0,
     doorsOpen: false,
   };
+
+  function makeAutoCoverSvg(title, cat, year) {
+    const safeT = String(title || "BUILD").slice(0, 22).replace(/[<>&"']/g, "");
+    const safeC = String(cat || "SYSTEM").slice(0, 18).toUpperCase().replace(/[<>&"']/g, "");
+    const safeY = String(year || "2026").slice(0, 8).replace(/[<>&"']/g, "");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#070d1c"/><stop offset="100%" stop-color="#11102a"/></linearGradient><linearGradient id="a" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#22d3ee"/><stop offset="100%" stop-color="#8b5cf6"/></linearGradient></defs><rect width="800" height="450" fill="url(#g)"/><rect x="34" y="34" width="732" height="382" rx="14" fill="none" stroke="rgba(148,179,224,0.2)"/><circle cx="640" cy="225" r="115" fill="rgba(59,130,246,0.12)" stroke="rgba(34,211,238,0.25)"/><text x="74" y="102" font-family="monospace" font-size="18" letter-spacing="4" fill="#22d3ee">${safeC} · ${safeY}</text><text x="74" y="232" font-family="Segoe UI,sans-serif" font-weight="800" font-size="56" fill="#f8fafc">${safeT}</text><text x="74" y="284" font-family="monospace" font-size="17" fill="#94a3b8">AUTO-SYNCED BUILD</text><path d="M74 342 H260 M240 326 L260 342 L240 358" fill="none" stroke="url(#a)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  }
+
+  function mergeLiveReposIntoProjects(repos) {
+    const cfg = state.data?.settings?.autoSync || {};
+    if (cfg.enabled === false || !Array.isArray(repos) || !repos.length) return;
+    const uname = String(state.data?.profile?.githubUsername || "byshivamraj").toLowerCase();
+    const excludes = new Set((cfg.excludeRepos || [uname, `${uname}.github.io`, ".github"]).map((x) => String(x).toLowerCase()));
+    const maxArchive = Number(cfg.maxArchive || 20);
+
+    const valid = repos
+      .filter((r) => r && !r.fork && !r.archived && !excludes.has(String(r.name || "").toLowerCase()) && !String(r.name || "").startsWith("."))
+      .sort((a, b) => String(b.pushed_at || "").localeCompare(String(a.pushed_at || "")));
+    if (!valid.length) return;
+
+    const existing = state.data.projects || [];
+    const byRepo = {};
+    const manualOnly = [];
+    existing.forEach((p) => {
+      if (p.repoName) byRepo[String(p.repoName).toLowerCase()] = p;
+      else manualOnly.push({ ...p, featured: false });
+    });
+
+    const pretty = (nm) => {
+      const s = String(nm || "").replace(/[_-]+/g, " ").trim();
+      return s.toUpperCase() === s && s.length <= 8 ? s : s.replace(/\b\w/g, (m) => m.toUpperCase());
+    };
+
+    const merged = valid.slice(0, maxArchive + 1).map((r, idx) => {
+      const rname = String(r.name || "");
+      const cur = byRepo[rname.toLowerCase()];
+      const pushed = String(r.pushed_at || "");
+      const year = pushed.slice(0, 4) || String(new Date().getFullYear());
+      const isLatest = idx === 0;
+      if (cur) {
+        return {
+          ...cur,
+          featured: isLatest,
+          badge: isLatest ? "Latest Build" : (cur.badge === "Latest Build" ? "Archive Build" : (cur.badge || "Archive Build")),
+          pushedAt: pushed,
+          stars: r.stargazers_count || 0,
+          primaryLanguage: r.language || cur.primaryLanguage || "",
+          liveUrl: cur.liveUrl || r.homepage || "",
+        };
+      }
+      const lang = r.language || "";
+      const topics = Array.isArray(r.topics) ? r.topics : [];
+      return {
+        id: rname.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+        title: pretty(rname),
+        badge: isLatest ? "Latest Build" : "Archive Build",
+        category: topics.some((t) => /ai|ml/i.test(t)) ? "AI & Systems" : (lang || "Software"),
+        year,
+        featured: isLatest,
+        published: true,
+        autoSynced: true,
+        repoName: rname,
+        pushedAt: pushed,
+        stars: r.stargazers_count || 0,
+        primaryLanguage: lang,
+        summary: r.description || `${pretty(rname)} — recently shipped software build.`,
+        highlights: [lang ? `Primary language: ${lang}.` : "Software engineering build.", `Automatically detected from latest update (${pushed.slice(0, 10)}).`],
+        stack: [lang, ...topics.slice(0, 4)].filter(Boolean),
+        cover: "",
+        screenshots: [],
+        repoUrl: r.html_url || "",
+        liveUrl: r.homepage || "",
+      };
+    });
+
+    state.data.projects = [...merged, ...manualOnly];
+    const badge = $("#auto-sync-badge");
+    if (badge) badge.innerHTML = `<i></i>SYNCED · ${valid.length} BUILDS`;
+  }
 
   // Split Hero Display letters for crisp scan reveal
   $$("[data-split-chars]").forEach((row, rIdx) => {
@@ -223,7 +304,7 @@
     $$("#chapter-rail a").forEach((c) => c.classList.toggle("active", c.getAttribute("data-ch") === activeId));
 
     // Force-reveal any block already scrolled past or inside viewport (anchor jumps!)
-    $$(".fx-reveal:not(.in), .work-panel:not(.in), .cert-card:not(.in), .lab-card:not(.in), .gal-card:not(.in), .blueprint-panel:not(.in)").forEach((el) => {
+    $$(".fx-reveal:not(.in), .work-panel:not(.in), .archive-card:not(.in), .cert-card:not(.in), .lab-card:not(.in), .gal-card:not(.in), .blueprint-panel:not(.in)").forEach((el) => {
       const r = el.getBoundingClientRect();
       if (r.top < vh * 0.96 && r.bottom > 0) el.classList.add("in");
     });
@@ -652,49 +733,196 @@
     $("#metric-projects").textContent = String(projs.length);
     const grid = $("#projects-grid");
     if (!list.length) {
-      grid.innerHTML = `<div class="archive-box-wrap"><div class="archive-box opened"><div class="box-inside"><strong>No builds in this category yet</strong><p>Add or publish projects via Content Studio.</p><a href="admin.html#project" class="btn-atelier btn-primary">Open Studio →</a></div></div></div>`;
+      grid.innerHTML = `<div class="archive-box-wrap"><div class="archive-box opened"><div class="box-inside"><strong>No builds in this category yet</strong><p>New builds appear automatically when pushed, or add entries via Content Studio.</p><a href="admin.html#project" class="btn-atelier btn-primary compact">Open Studio →</a></div></div></div>`;
       return;
     }
-    grid.innerHTML = list.map((p, idx) => {
-      const gh = state.ghRepos[(p.repoName || "").toLowerCase()];
-      const ghMeta = gh ? `${gh.stargazers_count} ★ · ${esc(gh.language || "Code")}` : esc(p.category || "");
-      return `
-        <article class="work-panel ${idx % 2 === 1 ? "is-reversed" : ""}" style="--delay:${Math.min(idx * 90, 260)}ms" data-proj-id="${esc(p.id)}">
-          <div class="work-media" data-cursor="INSPECT">
-            <span class="work-index-badge">${String(idx + 1).padStart(2, "0")} // ${esc(p.year || "2026")}</span>
-            <img src="${esc(safeUrl(p.cover) || "assets/covers/xovix.svg")}" alt="${esc(p.title)}" loading="lazy" />
+
+    const latest = list.find((p) => p.featured) || list[0];
+    const archive = list.filter((p) => p !== latest);
+    const coverFor = (p) => safeUrl(p.cover) || makeAutoCoverSvg(p.title, p.category, p.year);
+    const metaFor = (p) => {
+      const lang = p.primaryLanguage || state.ghRepos[(p.repoName || "").toLowerCase()]?.language || p.category || "";
+      const dateTag = p.pushedAt ? `UPDATED ${p.pushedAt.slice(0, 7)}` : esc(p.year || "");
+      return `${dateTag}${lang ? " · " + esc(lang) : ""}`;
+    };
+
+    const latestHtml = `
+      <div class="work-zone-head">
+        <strong>01 // LATEST SPOTLIGHT</strong>
+        <span>Auto-promoted from your newest shipped build</span>
+      </div>
+      <article class="work-panel in" data-proj-id="${esc(latest.id)}">
+        <div class="work-media" data-cursor="INSPECT">
+          <span class="work-index-badge">LATEST // ${esc(latest.year || "2026")}</span>
+          <img src="${coverFor(latest)}" alt="${esc(latest.title)}" loading="eager" />
+        </div>
+        <div class="work-body">
+          <div>
+            <div class="work-top">
+              <span class="mono-tag">${esc(latest.badge || "Latest Build")}</span>
+              <span class="mono-micro">${metaFor(latest)}</span>
+            </div>
+            <h3 class="work-title" style="margin: 10px 0 8px;">${esc(latest.title)}</h3>
+            <p class="work-summary">${esc(latest.summary)}</p>
           </div>
-          <div class="work-body">
-            <div>
+          ${(latest.highlights || []).length ? `<ul class="work-bullets">${latest.highlights.slice(0, 3).map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
+          <div class="chips">${(latest.stack || []).slice(0, 6).map((s) => `<span class="chip">${esc(s)}</span>`).join("")}</div>
+          <div class="work-foot">
+            <div class="work-links">
+              ${safeUrl(latest.liveUrl) ? `<a href="${esc(safeUrl(latest.liveUrl))}" target="_blank" rel="noopener">Live Demo ↗</a>` : ""}
+              ${safeUrl(latest.repoUrl) ? `<a href="${esc(safeUrl(latest.repoUrl))}" target="_blank" rel="noopener">View Code ↗</a>` : ""}
+              <button type="button" class="quick-view-btn" data-qv="${esc(latest.id)}" style="font-family:var(--font-mono);font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-3);">Quick View</button>
+            </div>
+            <a class="work-case-btn" href="project.html?id=${encodeURIComponent(latest.id)}" data-cursor="STUDY">
+              <span>Case Study</span>
+              <svg viewBox="0 0 28 12" width="28" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h24M20 1.5l5 4.5-5 4.5"/></svg>
+            </a>
+          </div>
+        </div>
+      </article>`;
+
+    const archiveHtml = archive.length ? `
+      <div class="work-zone-head" style="margin-top:10px;">
+        <strong>02 // ARCHIVE &amp; EARLIER BUILDS (${archive.length})</strong>
+        <span>Previous work moves here automatically when a newer build ships</span>
+      </div>
+      <div class="archive-grid">
+        ${archive.map((p, idx) => `
+          <article class="archive-card" style="--delay:${Math.min(idx * 70, 240)}ms" data-proj-id="${esc(p.id)}">
+            <div class="archive-media" data-qv="${esc(p.id)}" data-cursor="INSPECT">
+              <span class="work-index-badge">${esc(p.year || "2026")}</span>
+              <img src="${coverFor(p)}" alt="${esc(p.title)}" loading="lazy" />
+            </div>
+            <div class="archive-body">
               <div class="work-top">
                 <span class="mono-tag">${esc(p.badge || p.category)}</span>
-                <span class="mono-micro">${ghMeta}</span>
+                <span class="mono-micro">${esc(p.primaryLanguage || p.category || "")}</span>
               </div>
-              <h3 class="work-title" style="margin: 12px 0 8px;">${esc(p.title)}</h3>
-              <p class="work-summary">${esc(p.summary)}</p>
-            </div>
-            ${(p.highlights || []).length ? `<ul class="work-bullets">${p.highlights.slice(0, 3).map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
-            <div class="chips">${(p.stack || []).slice(0, 6).map((s) => `<span class="chip">${esc(s)}</span>`).join("")}</div>
-            <div class="work-foot">
-              <div class="work-links">
-                ${safeUrl(p.liveUrl) ? `<a href="${esc(safeUrl(p.liveUrl))}" target="_blank" rel="noopener">Live Demo ↗</a>` : ""}
-                ${safeUrl(p.repoUrl) ? `<a href="${esc(safeUrl(p.repoUrl))}" target="_blank" rel="noopener">GitHub ↗</a>` : ""}
-                <button type="button" class="quick-view-btn" data-qv="${esc(p.id)}" style="font-family:var(--font-mono);font-size:11.5px;letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-3);">Quick View</button>
+              <h3>${esc(p.title)}</h3>
+              <p>${esc(p.summary)}</p>
+              <div class="chips">${(p.stack || []).slice(0, 4).map((s) => `<span class="chip">${esc(s)}</span>`).join("")}</div>
+              <div class="work-foot">
+                <div class="work-links">
+                  ${safeUrl(p.liveUrl) ? `<a href="${esc(safeUrl(p.liveUrl))}" target="_blank" rel="noopener">Live ↗</a>` : ""}
+                  ${safeUrl(p.repoUrl) ? `<a href="${esc(safeUrl(p.repoUrl))}" target="_blank" rel="noopener">Code ↗</a>` : ""}
+                </div>
+                <a class="work-case-btn" href="project.html?id=${encodeURIComponent(p.id)}">
+                  <span>Study</span>
+                  <svg viewBox="0 0 22 12" width="22" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h18M14 1.5l5 4.5-5 4.5"/></svg>
+                </a>
               </div>
-              <a class="work-case-btn" href="project.html?id=${encodeURIComponent(p.id)}" data-cursor="STUDY">
-                <span>Case Study</span>
-                <svg viewBox="0 0 28 12" width="28" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h24M20 1.5l5 4.5-5 4.5"/></svg>
-              </a>
             </div>
-          </div>
-        </article>`;
-    }).join("");
+          </article>`).join("")}
+      </div>` : "";
+
+    grid.innerHTML = latestHtml + archiveHtml;
     $$("[data-qv]", grid).forEach((b) => b.addEventListener("click", () => openProjectModal(b.getAttribute("data-qv"))));
     $$(".work-media", grid).forEach((m) => m.addEventListener("click", () => {
       const id = m.closest("[data-proj-id]")?.getAttribute("data-proj-id");
       if (id) openProjectModal(id);
     }));
+    $$(".archive-card", grid).forEach((el) => fxObs.observe(el));
     observeFX(grid);
+  }
+
+  function renderEducation() {
+    const items = state.data.education || [];
+    const grid = $("#education-grid");
+    if (!grid) return;
+    if (!items.length) {
+      grid.innerHTML = `<div class="edu-card"><span class="mono-tag">EDUCATION</span><h3>Add your college or academic details</h3><p>Manage degrees, coursework, and campus activities in Content Studio.</p></div>`;
+      return;
+    }
+    grid.innerHTML = items.map((e) => `
+      <article class="edu-card">
+        <div class="work-top">
+          <span class="mono-tag">${esc(e.period || "ONGOING")}</span>
+          <span class="mono-micro">${esc(e.location || "")}</span>
+        </div>
+        <h3>${esc(e.degree || "")}</h3>
+        <div class="edu-inst">${esc(e.institution || "")}</div>
+        <p>${esc(e.summary || "")}</p>
+        ${(e.focus || []).length ? `<div class="chips">${e.focus.map((f) => `<span class="chip">${esc(f)}</span>`).join("")}</div>` : ""}
+        ${e.activities ? `<p style="font-size:13px;color:var(--ink-3);margin-top:4px;">${esc(e.activities)}</p>` : ""}
+      </article>`).join("");
+  }
+
+  function renderCompetitions(keepBar = false) {
+    const all = state.data.competitions || [];
+    if ($("#metric-comps")) $("#metric-comps").textContent = String(all.length);
+    const cats = ["All", ...new Set(all.map((c) => c.category).filter(Boolean))];
+    if (!keepBar && cats.length > 1) {
+      renderFilterBar($("#comp-filters"), cats, state.compFilter, (v) => { state.compFilter = v; renderCompetitions(true); });
+    } else if (!keepBar && $("#comp-filters")) {
+      $("#comp-filters").innerHTML = "";
+    }
+    const list = state.compFilter === "All" ? all : all.filter((c) => c.category === state.compFilter);
+    const grid = $("#competitions-grid");
+    if (!grid) return;
+    if (!list.length) {
+      grid.innerHTML = `
+        <div class="archive-box-wrap">
+          <div class="archive-box opened">
+            <div class="box-inside">
+              <span class="mono-tag">COMPETITIONS</span>
+              <strong>Ready for hackathons &amp; contests</strong>
+              <p>Add college competitions, coding contests, Unstop challenges, and team hackathons from Content Studio.</p>
+              <a href="admin.html#competitions" class="btn-atelier btn-ghost compact">Add Competition →</a>
+            </div>
+          </div>
+        </div>`;
+      return;
+    }
+    grid.innerHTML = list.map((c) => `
+      <article class="comp-card">
+        <div class="work-top">
+          <span class="mono-tag">${esc(c.category || "COMPETITION")}</span>
+          <span class="mono-micro">${esc(c.date || "")}</span>
+        </div>
+        <h3>${esc(c.title)}</h3>
+        ${c.role || c.organizer ? `<span class="mono-micro" style="color:var(--cyan);">${esc([c.organizer, c.role].filter(Boolean).join(" · "))}</span>` : ""}
+        <p>${esc(c.summary || "")}</p>
+        <div class="post-foot">
+          ${c.linkedProjectId ? `<a class="link-arrow" href="project.html?id=${encodeURIComponent(c.linkedProjectId)}"><span>Build Study</span><span>→</span></a>` : `<span></span>`}
+          ${safeUrl(c.url) ? `<a class="link-arrow" href="${esc(safeUrl(c.url))}" target="_blank" rel="noopener"><span>Open</span><span>↗</span></a>` : ""}
+        </div>
+      </article>`).join("");
+  }
+
+  function renderPosts() {
+    const items = state.data.posts || [];
+    const grid = $("#posts-grid");
+    if (!grid) return;
+    if (!items.length) {
+      grid.innerHTML = `
+        <div class="archive-box-wrap">
+          <div class="archive-box" id="posts-box" data-cursor="OPEN">
+            <div class="box-inside">
+              <span class="mono-tag">SOCIAL &amp; POSTS</span>
+              <strong>Feed &amp; updates hub ready</strong>
+              <p>Share LinkedIn, X/Twitter, Telegram, Unstop, or YouTube posts here — or add any public RSS/YouTube feed URL in Studio for automatic 6-hour sync.</p>
+              <a href="admin.html#posts" class="btn-atelier btn-ghost compact">Add Post or Auto-Feed →</a>
+            </div>
+            <div class="box-lid">
+              <div class="box-seal">05</div>
+              <strong>SOCIAL FEED</strong>
+              <span>HOVER OR TAP TO LIFT LID ↑</span>
+            </div>
+          </div>
+        </div>`;
+      $("#posts-box")?.addEventListener("click", (e) => { if (!e.target.closest("a")) $("#posts-box").classList.toggle("opened"); });
+      return;
+    }
+    grid.innerHTML = items.map((p) => `
+      <article class="post-card">
+        <div class="work-top">
+          <span class="post-platform">${esc(p.platform || "POST")}</span>
+          <span class="mono-micro">${esc(p.date || (p.autoFeed ? "AUTO-FEED" : ""))}</span>
+        </div>
+        <h3>${esc(p.title)}</h3>
+        ${p.summary ? `<p>${esc(p.summary)}</p>` : ""}
+        ${safeUrl(p.url) ? `<div class="post-foot"><span class="mono-micro">${p.autoFeed ? "AUTO-SYNCED" : "HIGHLIGHT"}</span><a class="link-arrow" href="${esc(safeUrl(p.url))}" target="_blank" rel="noopener"><span>Read Post</span><span>↗</span></a></div>` : ""}
+      </article>`).join("");
   }
 
   function openProjectModal(id) {
@@ -887,6 +1115,9 @@
     applySettingsAndOrder(state.data);
     renderProfile(state.data.profile || {});
     renderProjects();
+    renderEducation();
+    renderCompetitions();
+    renderPosts();
     renderSkills();
     renderCerts();
     renderLab();
@@ -899,18 +1130,20 @@
 
     runLoader(() => {
       animateCounter($("#metric-projects"), (state.data.projects || []).filter((p) => p.published !== false).length);
+      animateCounter($("#metric-comps"), (state.data.competitions || []).length);
       animateCounter($("#metric-certs"), (state.data.certificates || []).length);
     });
 
     const user = state.data.profile?.githubUsername;
-    if (user) {
-      fetch(`https://api.github.com/users/${encodeURIComponent(user)}/repos?per_page=100`)
+    if (user && state.data.settings?.autoSync?.enabled !== false) {
+      fetch(`https://api.github.com/users/${encodeURIComponent(user)}/repos?per_page=100&sort=pushed&direction=desc`)
         .then((r) => (r.ok ? r.json() : []))
         .then((repos) => {
           if (!Array.isArray(repos)) return;
-          animateCounter($("#metric-repos"), repos.filter((x) => !x.fork).length);
           repos.forEach((x) => { state.ghRepos[String(x.name || "").toLowerCase()] = x; });
-          renderProjects(true);
+          mergeLiveReposIntoProjects(repos);
+          renderProjects(false);
+          animateCounter($("#metric-projects"), (state.data.projects || []).filter((p) => p.published !== false).length);
         })
         .catch(() => {});
     }

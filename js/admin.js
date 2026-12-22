@@ -10,7 +10,7 @@
   let dirty = false;
   let avatarCropBlob = null;
   let pendingFiles = { cert: null, proj: null, shots: [], gal: [], lab: null };
-  let editing = { proj: -1, skill: -1, cert: -1, tl: -1, lab: -1, bk: -1 };
+  let editing = { proj: -1, skill: -1, cert: -1, tl: -1, lab: -1, bk: -1, edu: -1, comp: -1 };
 
   const toast = (msg) => {
     const t = $("#toast"); if (!t) return;
@@ -262,12 +262,17 @@
 
   function ensureSchema() {
     content = content || {};
-    content.schemaVersion = 2;
+    content.schemaVersion = 3;
     content.settings = content.settings || {};
-    content.settings.visibleSections = content.settings.visibleSections || { work: true, engineering: true, skills: true, credentials: true, journey: true, lab: true, moments: true, about: true, connect: true };
-    content.settings.sectionOrder = content.settings.sectionOrder || ["work", "engineering", "skills", "credentials", "journey", "lab", "moments", "about", "connect"];
+    content.settings.autoSync = content.settings.autoSync || { enabled: true, excludeRepos: ["byshivamraj", "byshivamraj.github.io", ".github"], maxArchive: 20, feeds: [] };
+    content.settings.autoSync.feeds = content.settings.autoSync.feeds || [];
+    content.settings.visibleSections = content.settings.visibleSections || { work: true, education: true, competitions: true, skills: true, credentials: true, posts: true, journey: true, lab: true, moments: true, engineering: true, about: true, connect: true };
+    content.settings.sectionOrder = content.settings.sectionOrder || ["work", "education", "competitions", "skills", "credentials", "posts", "journey", "lab", "moments", "engineering", "about", "connect"];
     content.profile = content.profile || { about: [], socials: [], timeline: [] };
     content.projects = content.projects || [];
+    content.education = content.education || [];
+    content.competitions = content.competitions || [];
+    content.posts = content.posts || [];
     content.skills = content.skills || [];
     content.certificates = content.certificates || [];
     content.gallery = content.gallery || [];
@@ -478,6 +483,56 @@
     } catch (err) { setStatus(`Error: ${err.message}`); toast("Failed to save experiment."); }
   });
 
+  // EDUCATION CRUD
+  const resetEduForm = () => { editing.edu = -1; $("#edu-form")?.reset(); $("#edu-form-title").textContent = "Add Education"; $("#btn-save-edu").textContent = "Add Education"; $("#edu-cancel-edit").hidden = true; };
+  $("#edu-cancel-edit")?.addEventListener("click", resetEduForm);
+  $("#edu-form")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const obj = {
+      id: editing.edu >= 0 ? content.education[editing.edu].id : `edu-${Date.now().toString(36)}`,
+      degree: $("#ed-degree").value.trim(), institution: $("#ed-inst").value.trim(),
+      location: $("#ed-loc").value.trim(), period: $("#ed-period").value.trim(),
+      summary: $("#ed-sum").value.trim(),
+      focus: $("#ed-focus").value.split(",").map((x) => x.trim()).filter(Boolean),
+      activities: $("#ed-act").value.trim(),
+    };
+    if (editing.edu >= 0) content.education[editing.edu] = obj; else content.education.unshift(obj);
+    resetEduForm(); markDirty(true); renderAll(); toast("Education saved.");
+  });
+
+  // COMPETITIONS CRUD
+  const resetCompForm = () => { editing.comp = -1; $("#comp-form")?.reset(); $("#comp-form-title").textContent = "Add Competition / Hackathon"; $("#btn-save-comp").textContent = "Add Competition"; $("#comp-cancel-edit").hidden = true; };
+  $("#comp-cancel-edit")?.addEventListener("click", resetCompForm);
+  $("#comp-form")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const obj = {
+      id: editing.comp >= 0 ? content.competitions[editing.comp].id : `comp-${Date.now().toString(36)}`,
+      title: $("#co-title").value.trim(), category: $("#co-cat").value.trim() || "Hackathon",
+      date: $("#co-date").value.trim(), organizer: $("#co-org").value.trim(),
+      role: $("#co-role").value.trim(), url: $("#co-url").value.trim(),
+      summary: $("#co-sum").value.trim(), linkedProjectId: $("#co-proj").value.trim(),
+    };
+    if (editing.comp >= 0) content.competitions[editing.comp] = obj; else content.competitions.unshift(obj);
+    resetCompForm(); markDirty(true); renderAll(); toast("Competition saved.");
+  });
+
+  // POSTS & AUTO-FEEDS CRUD
+  $("#post-form")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    content.posts.unshift({
+      id: `post-${Date.now().toString(36)}`,
+      platform: $("#po-plat").value, date: $("#po-date").value.trim(),
+      url: $("#po-url").value.trim(), title: $("#po-title").value.trim(),
+      summary: $("#po-sum").value.trim(),
+    });
+    e.target.reset(); markDirty(true); renderAll(); toast("Post added.");
+  });
+  $("#feed-form")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    content.settings.autoSync.feeds.push({ platform: $("#fd-plat").value.trim(), url: $("#fd-url").value.trim() });
+    e.target.reset(); markDirty(true); renderAll(); toast("Auto-feed added — runs every 6h via GitHub Actions.");
+  });
+
   // SETTINGS & BOOK PAGES
   function fillSettingsForm() {
     const s = content.settings;
@@ -485,7 +540,11 @@
     $("#set-hl2").value = s.heroHeadlineBottom || ""; $("#set-ch1").value = s.connectHeading || "";
     $("#set-ch2").value = s.connectAccent || ""; $("#set-footer").value = s.footerNote || "";
     $("#set-theme").value = s.defaultTheme || "dark";
+    if ($("#set-autosync")) $("#set-autosync").checked = s.autoSync?.enabled !== false;
+    if ($("#set-exclude")) $("#set-exclude").value = (s.autoSync?.excludeRepos || []).join(", ");
   }
+  $("#set-autosync")?.addEventListener("change", () => { content.settings.autoSync.enabled = $("#set-autosync").checked; markDirty(true); });
+  $("#set-exclude")?.addEventListener("change", () => { content.settings.autoSync.excludeRepos = $("#set-exclude").value.split(",").map((x) => x.trim()).filter(Boolean); markDirty(true); });
   $("#settings-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const s = content.settings;
@@ -517,12 +576,57 @@
   function renderAll() {
     const projs = content.projects || [], skills = content.skills || [], certs = content.certificates || [];
     const gal = content.gallery || [], tl = content.profile.timeline || [], lab = content.experiments || [];
+    const edus = content.education || [], comps = content.competitions || [], posts = content.posts || [];
     $("#st-proj").textContent = $("#nav-c-proj").textContent = String(projs.length);
     $("#st-skill").textContent = $("#nav-c-skill").textContent = String(skills.length);
     $("#st-cert").textContent = $("#nav-c-cert").textContent = String(certs.length);
     $("#st-gal").textContent = $("#nav-c-gal").textContent = String(gal.length);
     $("#st-lab").textContent = $("#nav-c-lab").textContent = String(lab.length);
     $("#st-tl").textContent = $("#nav-c-tl").textContent = String(tl.length);
+    if ($("#nav-c-edu")) $("#nav-c-edu").textContent = String(edus.length);
+    if ($("#nav-c-comp")) $("#nav-c-comp").textContent = String(comps.length);
+    if ($("#nav-c-post")) $("#nav-c-post").textContent = String(posts.length);
+
+    if ($("#list-edu")) {
+      $("#list-edu").innerHTML = edus.map((e, i) => `
+        <div class="manage-item"><div class="manage-item-info"><div><strong>${esc(e.degree)}</strong><span>${esc(e.institution)} · ${esc(e.period || "")}</span></div></div>
+        <div class="item-btns"><button class="btn-mini" data-eded="${i}">Edit</button><button class="btn-danger" data-eddel="${i}">Delete</button></div></div>`).join("") || `<p class="muted">No education entries.</p>`;
+      $$("[data-eddel]").forEach((b) => b.addEventListener("click", () => confirmDelete(content.education, Number(b.dataset.eddel), content.education[Number(b.dataset.eddel)].degree)));
+      $$("[data-eded]").forEach((b) => b.addEventListener("click", () => {
+        const i = Number(b.dataset.eded), e = content.education[i]; editing.edu = i;
+        $("#ed-degree").value = e.degree || ""; $("#ed-inst").value = e.institution || ""; $("#ed-loc").value = e.location || "";
+        $("#ed-period").value = e.period || ""; $("#ed-sum").value = e.summary || ""; $("#ed-focus").value = (e.focus || []).join(", "); $("#ed-act").value = e.activities || "";
+        $("#edu-form-title").textContent = `Editing: ${e.institution}`; $("#btn-save-edu").textContent = "Update Education"; $("#edu-cancel-edit").hidden = false;
+      }));
+    }
+
+    if ($("#list-comps")) {
+      $("#list-comps").innerHTML = comps.map((c, i) => `
+        <div class="manage-item"><div class="manage-item-info"><div><strong>${esc(c.title)}</strong><span>${esc(c.category)} · ${esc(c.role || "")} · ${esc(c.date || "")}</span></div></div>
+        <div class="item-btns"><button class="btn-mini" data-coed="${i}">Edit</button><button class="btn-danger" data-codel="${i}">Delete</button></div></div>`).join("") || `<p class="muted">No competitions yet.</p>`;
+      $$("[data-codel]").forEach((b) => b.addEventListener("click", () => confirmDelete(content.competitions, Number(b.dataset.codel), content.competitions[Number(b.dataset.codel)].title)));
+      $$("[data-coed]").forEach((b) => b.addEventListener("click", () => {
+        const i = Number(b.dataset.coed), c = content.competitions[i]; editing.comp = i;
+        $("#co-title").value = c.title || ""; $("#co-cat").value = c.category || ""; $("#co-date").value = c.date || "";
+        $("#co-org").value = c.organizer || ""; $("#co-role").value = c.role || ""; $("#co-url").value = c.url || "";
+        $("#co-sum").value = c.summary || ""; $("#co-proj").value = c.linkedProjectId || "";
+        $("#comp-form-title").textContent = `Editing: ${c.title}`; $("#btn-save-comp").textContent = "Update Competition"; $("#comp-cancel-edit").hidden = false;
+      }));
+    }
+
+    if ($("#list-posts")) {
+      $("#list-posts").innerHTML = posts.map((p, i) => `
+        <div class="manage-item"><div class="manage-item-info"><div><strong>${esc(p.title)}</strong><span>${esc(p.platform)} · ${esc(p.date || "")}</span></div></div>
+        <div class="item-btns"><button class="btn-danger" data-podel="${i}">Delete</button></div></div>`).join("") || `<p class="muted">No posts added yet.</p>`;
+      $$("[data-podel]").forEach((b) => b.addEventListener("click", () => confirmDelete(content.posts, Number(b.dataset.podel), content.posts[Number(b.dataset.podel)].title)));
+    }
+    if ($("#list-feeds")) {
+      const feeds = content.settings.autoSync?.feeds || [];
+      $("#list-feeds").innerHTML = feeds.map((f, i) => `
+        <div class="manage-item"><div class="manage-item-info"><div><strong>${esc(f.platform || "Feed")}</strong><span>${esc(f.url || f)}</span></div></div>
+        <div class="item-btns"><button class="btn-danger" data-fddel="${i}">Remove</button></div></div>`).join("") || `<p class="muted">No auto-feeds configured yet.</p>`;
+      $$("[data-fddel]").forEach((b) => b.addEventListener("click", () => confirmDelete(content.settings.autoSync.feeds, Number(b.dataset.fddel), "feed")));
+    }
 
     $("#tl-proj").innerHTML = `<option value="">None</option>` + projs.map((p) => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join("");
 
