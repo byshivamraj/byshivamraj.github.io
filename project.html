@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Project Case Study — Shivam Raj</title>
+  <meta name="description" content="Detailed engineering case study from Shivam Raj's portfolio — architecture, highlights, stack, and outcomes." />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css?v=5" />
+</head>
+<body class="case-body">
+  <div class="atelier-backdrop" aria-hidden="true">
+    <div class="mesh-layer mesh-a"></div>
+    <div class="mesh-layer mesh-b"></div>
+    <div class="blueprint-grid"></div>
+  </div>
+
+  <header class="site-header scrolled">
+    <div class="container nav-inner">
+      <a class="brand" href="index.html#work">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 36 36" width="32" height="32">
+            <rect x="1.5" y="1.5" width="33" height="33" rx="8" fill="none" stroke="currentColor" stroke-opacity="0.35" stroke-width="1.2"/>
+            <text x="18" y="23" text-anchor="middle" font-family="Syne,sans-serif" font-weight="800" font-size="13" fill="currentColor">SR</text>
+          </svg>
+        </span>
+        <span class="brand-text"><strong>Shivam <em>Raj</em></strong><small>CASE STUDY</small></span>
+      </a>
+      <div class="nav-actions">
+        <a class="btn-atelier btn-ghost compact" href="index.html#work">← All Work</a>
+        <a class="studio-pill" href="admin.html">Studio ↗</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container case-main" id="case-root">
+    <div class="case-loading mono-micro">LOADING CASE STUDY...</div>
+  </main>
+
+  <script>
+    (() => {
+      const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const safeUrl = (u) => {
+        const s = String(u || "").trim();
+        return /^https?:\/\/|^mailto:|^[a-zA-Z0-9._/-]+$/i.test(s) ? s : "";
+      };
+      document.documentElement.setAttribute("data-theme", localStorage.getItem("sr-theme") || "dark");
+      const id = new URLSearchParams(location.search).get("id") || "";
+      fetch("data/content.json?t=" + Date.now())
+        .then((r) => r.json())
+        .then((data) => {
+          const projs = (data.projects || []).filter((p) => p.published !== false);
+          const idx = Math.max(0, projs.findIndex((p) => p.id === id));
+          const p = projs[idx];
+          const root = document.getElementById("case-root");
+          if (!p) {
+            root.innerHTML = `<div class="case-empty"><h1>Project not found.</h1><a href="index.html#work" class="btn-atelier btn-primary">← Back to Selected Work</a></div>`;
+            return;
+          }
+          document.title = `${p.title} — Case Study | Shivam Raj`;
+          const prev = projs[(idx - 1 + projs.length) % projs.length];
+          const next = projs[(idx + 1) % projs.length];
+          const shots = Array.isArray(p.screenshots) ? p.screenshots.filter(Boolean) : [];
+          root.innerHTML = `
+            <div class="case-hero">
+              <div class="case-meta-row">
+                <span class="mono-tag">${esc(p.badge || p.category)}</span>
+                <span class="mono-micro">${esc(p.category)} · ${esc(p.year || "")}</span>
+              </div>
+              <h1 class="case-title">${esc(p.title)}</h1>
+              <p class="case-summary">${esc(p.summary)}</p>
+              <div class="case-cta">
+                ${safeUrl(p.liveUrl) ? `<a class="btn-atelier btn-primary" href="${esc(safeUrl(p.liveUrl))}" target="_blank" rel="noopener"><span>Open Live Demo</span><span class="arr-diag">↗</span></a>` : ""}
+                ${safeUrl(p.repoUrl) ? `<a class="btn-atelier btn-ghost" href="${esc(safeUrl(p.repoUrl))}" target="_blank" rel="noopener"><span>Source Repository</span><span class="arr-diag">↗</span></a>` : ""}
+              </div>
+            </div>
+
+            <div class="case-cover">
+              <img src="${esc(safeUrl(p.cover) || "assets/covers/xovix.svg")}" alt="${esc(p.title)} preview" />
+            </div>
+
+            <div class="case-grid">
+              <article class="case-section">
+                <span class="mono-micro">01 // HIGHLIGHTS</span>
+                <h2>Key Capabilities</h2>
+                <ul class="pm-highlights">${(p.highlights || []).map((h) => `<li>${esc(h)}</li>`).join("") || "<li>Details available in the repository.</li>"}</ul>
+              </article>
+              <aside class="case-aside">
+                <div class="case-box">
+                  <span class="mono-micro">TECHNOLOGY STACK</span>
+                  <div class="chips">${(p.stack || []).map((s) => `<span class="chip">${esc(s)}</span>`).join("")}</div>
+                </div>
+                ${p.contribution ? `<div class="case-box"><span class="mono-micro">MY CONTRIBUTION</span><p>${esc(p.contribution)}</p></div>` : ""}
+                ${p.outcomes ? `<div class="case-box"><span class="mono-micro">OUTCOME</span><p>${esc(p.outcomes)}</p></div>` : ""}
+              </aside>
+            </div>
+
+            ${(p.architecture || p.challenges) ? `
+              <div class="case-grid case-two">
+                ${p.architecture ? `<article class="case-section"><span class="mono-micro">02 // ARCHITECTURE</span><h2>System Design</h2><p>${esc(p.architecture)}</p></article>` : ""}
+                ${p.challenges ? `<article class="case-section"><span class="mono-micro">03 // CHALLENGES</span><h2>Engineering Tradeoffs</h2><p>${esc(p.challenges)}</p></article>` : ""}
+              </div>` : ""}
+
+            ${shots.length ? `
+              <section class="case-section">
+                <span class="mono-micro">04 // SCREENSHOTS</span>
+                <h2>Visual Archive</h2>
+                <div class="case-shots">${shots.map((s) => `<img src="${esc(safeUrl(typeof s === "string" ? s : s.file))}" alt="${esc(typeof s === "string" ? p.title : (s.alt || p.title))}" loading="lazy" />`).join("")}</div>
+              </section>` : ""}
+
+            <nav class="case-nav" aria-label="Adjacent projects">
+              <a href="project.html?id=${encodeURIComponent(prev.id)}" class="case-nav-link prev">
+                <span class="mono-micro">← PREVIOUS BUILD</span>
+                <strong>${esc(prev.title)}</strong>
+              </a>
+              <a href="project.html?id=${encodeURIComponent(next.id)}" class="case-nav-link next">
+                <span class="mono-micro">NEXT BUILD →</span>
+                <strong>${esc(next.title)}</strong>
+              </a>
+            </nav>`;
+        })
+        .catch(() => {
+          document.getElementById("case-root").innerHTML = `<div class="case-empty"><h1>Could not load project data.</h1><a href="index.html" class="btn-atelier btn-primary">← Home</a></div>`;
+        });
+    })();
+  </script>
+</body>
+</html>

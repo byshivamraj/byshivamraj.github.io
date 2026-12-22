@@ -2,73 +2,75 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
   const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const slug = (s) => String(s || "item").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 42) || "item";
+  const DRAFT_KEY = "sr_atelier_draft_v4";
 
   let content = null;
-  let pendingFiles = { cert: null, proj: null, gal: null, avatar: null };
   let ghConnected = false;
+  let dirty = false;
+  let avatarCropBlob = null;
+  let pendingFiles = { cert: null, proj: null, shots: [], gal: [], lab: null };
+  let editing = { proj: -1, skill: -1, cert: -1, tl: -1, lab: -1, bk: -1 };
 
-  const setStatus = (msg) => { $("#admin-status").textContent = msg; };
-  function toast(msg) {
-    const t = $("#toast");
+  const toast = (msg) => {
+    const t = $("#toast"); if (!t) return;
     t.textContent = msg; t.classList.add("show");
     clearTimeout(toast._tm);
     toast._tm = setTimeout(() => t.classList.remove("show"), 2800);
-  }
+  };
+  const setStatus = (msg) => {
+    if ($("#admin-status")) $("#admin-status").textContent = msg;
+    if ($("#studio-save-state")) $("#studio-save-state").textContent = dirty ? "DRAFT MODIFIED" : "SYNCED";
+  };
+  const setProgress = (pct) => {
+    const wrap = $("#upload-prog-wrap"), fill = $("#upload-prog-fill");
+    if (!wrap || !fill) return;
+    wrap.hidden = pct <= 0 || pct >= 100;
+    fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+  };
+  const markDirty = (isDirty = true) => {
+    dirty = isDirty;
+    if ($("#dirty-badge")) $("#dirty-badge").hidden = !dirty;
+    if ($("#studio-save-state")) $("#studio-save-state").textContent = dirty ? "UNSAVED DRAFT" : "SYNCED";
+    if (dirty && content) {
+      try { localStorage.setItem(DRAFT_KEY, JSON.stringify(content)); } catch {}
+    } else if (!dirty) {
+      try { localStorage.removeItem(DRAFT_KEY); } catch {}
+    }
+  };
 
-  // Restore session token (NEVER localStorage/git!)
-  const savedTok = sessionStorage.getItem("sr_gh_pat") || "";
-  if (savedTok) $("#gh-token").value = savedTok;
-
-  // Tabs
-  $$("[data-atab]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      const k = btn.getAttribute("data-atab");
-      $$("[data-atab]").forEach((b) => b.classList.toggle("active", b === btn));
-      $$("[data-apane]").forEach((p) => p.classList.toggle("active", p.getAttribute("data-apane") === k));
-    });
+  // Theme
+  document.documentElement.setAttribute("data-theme", localStorage.getItem("sr-theme") || "dark");
+  $("#theme-toggle")?.addEventListener("click", () => {
+    const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    localStorage.setItem("sr-theme", next);
   });
-  if (location.hash === "#gallery") $('[data-atab="gallery"]')?.click();
 
-  // Dropzone wiring
-  function wireDrop(key, zoneId, inputId, hintId, previewId) {
-    const zone = $(zoneId), input = $(inputId), hint = $(hintId), prev = $(previewId);
-    const pick = (file) => {
-      if (!file) return;
-      pendingFiles[key] = file;
-      if (file.type.startsWith("image/")) {
-        const reader = new FileReader();
-        reader.onload = () => { prev.src = reader.result; prev.classList.remove("hidden"); hint.classList.add("hidden"); };
-        reader.readAsDataURL(file);
-      } else {
-        prev.classList.add("hidden");
-        hint.classList.remove("hidden");
-        hint.innerHTML = `<strong>${esc(file.name)}</strong><span>Ready to upload (${(file.size / 1024).toFixed(0)} KB)</span>`;
-      }
-    };
-    zone.addEventListener("click", () => input.click());
-    input.addEventListener("change", () => pick(input.files[0]));
-    zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("drag"); });
-    zone.addEventListener("dragleave", () => zone.classList.remove("drag"));
-    zone.addEventListener("drop", (e) => { e.preventDefault(); zone.classList.remove("drag"); pick(e.dataTransfer.files[0]); });
-  }
-  wireDrop("cert", "#cert-dropzone", "#cert-file", "#cert-drop-hint", "#cert-preview");
-  wireDrop("proj", "#proj-dropzone", "#proj-file", "#proj-drop-hint", "#proj-preview");
-  wireDrop("gal", "#gal-dropzone", "#gal-file", "#gal-drop-hint", "#gal-preview");
-  wireDrop("avatar", "#avatar-dropzone", "#avatar-file", "#avatar-drop-hint", "#avatar-preview");
+  // Security: GitHub PAT lives in sessionStorage ONLY (never localStorage, never committed!)
+  const savedTok = sessionStorage.getItem("sr_gh_pat") || "";
+  if (savedTok && $("#gh-token")) $("#gh-token").value = savedTok;
 
-  function slug(s) {
-    return String(s || "item").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40) || "item";
+  // Sidebar Tabs
+  const activateTab = (k) => {
+    $$("[data-atab]").forEach((b) => b.classList.toggle("active", b.getAttribute("data-atab") === k));
+    $$("[data-apane]").forEach((p) => p.classList.toggle("active", p.getAttribute("data-apane") === k));
+  };
+  $$("[data-atab]").forEach((btn) => btn.addEventListener("click", () => activateTab(btn.getAttribute("data-atab"))));
+  if (location.hash) {
+    const h = location.hash.replace("#", "");
+    if ($(`[data-atab="${h}"]`)) activateTab(h);
   }
 
-  async function compressImageIfNeeded(file, maxDim = 1600, allowCompress = true) {
-    if (!allowCompress || !file.type.startsWith("image/") || file.type === "image/svg+xml" || file.size < 450 * 1024) {
+  // Image Processing & Base64
+  async function compressImage(file, maxDim = 1600, allowCompress = true) {
+    if (!allowCompress || !file.type.startsWith("image/") || file.type === "image/svg+xml" || file.size < 360 * 1024) {
       const ab = await file.arrayBuffer();
-      const ext = (file.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "");
+      const ext = (file.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "") || "bin";
       return { bytes: new Uint8Array(ab), ext, blob: file };
     }
     return new Promise((resolve) => {
-      const img = new Image();
-      const url = URL.createObjectURL(file);
+      const img = new Image(), url = URL.createObjectURL(file);
       img.onload = () => {
         URL.revokeObjectURL(url);
         let { width, height } = img;
@@ -87,8 +89,7 @@
       img.onerror = async () => {
         URL.revokeObjectURL(url);
         const ab = await file.arrayBuffer();
-        const ext = (file.name.split(".").pop() || "jpg").toLowerCase();
-        resolve({ bytes: new Uint8Array(ab), ext, blob: file });
+        resolve({ bytes: new Uint8Array(ab), ext: (file.name.split(".").pop() || "jpg").toLowerCase(), blob: file });
       };
       img.src = url;
     });
@@ -96,269 +97,603 @@
 
   function bytesToBase64(bytes) {
     let bin = "";
-    const step = 0x8000;
-    for (let i = 0; i < bytes.length; i += step) {
-      bin += String.fromCharCode(...bytes.subarray(i, i + step));
-    }
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
     return btoa(bin);
   }
-
   function downloadBlob(blob, filename) {
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = filename;
-    a.click();
+    a.href = URL.createObjectURL(blob); a.download = filename; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1500);
   }
 
+  // GitHub Contents API
   async function ghRequest(path, method = "GET", body = null) {
     const owner = $("#gh-owner").value.trim(), repo = $("#gh-repo").value.trim(), tok = $("#gh-token").value.trim();
     if (!tok) throw new Error("Add your GitHub Personal Access Token first.");
     const res = await fetch(`https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${path}`, {
       method,
-      headers: {
-        Authorization: `Bearer ${tok}`,
-        Accept: "application/vnd.github+json",
-        ...(body ? { "Content-Type": "application/json" } : {}),
-      },
+      headers: { Authorization: `Bearer ${tok}`, Accept: "application/vnd.github+json", ...(body ? { "Content-Type": "application/json" } : {}) },
       body: body ? JSON.stringify(body) : undefined,
     });
     const j = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(j.message || `GitHub HTTP ${res.status}`);
     return j;
   }
-
   async function ghPutFile(repoPath, base64Content, commitMsg) {
-    let sha = undefined;
-    try {
-      const existing = await ghRequest(repoPath, "GET");
-      sha = existing.sha;
-    } catch (_) {}
-    await ghRequest(repoPath, "PUT", { message: commitMsg, content: base64Content, ...(sha ? { sha } : {}) });
+    let sha;
+    try { const existing = await ghRequest(repoPath, "GET"); sha = existing.sha; } catch {}
+    const out = await ghRequest(repoPath, "PUT", { message: commitMsg, content: base64Content, ...(sha ? { sha } : {}) });
+    if (!out || !out.commit) throw new Error("Commit verification failed.");
+    return out.commit.sha;
+  }
+  async function publishContentJson(msg = "chore: update portfolio content.json via Studio") {
+    setProgress(40);
+    const bytes = new TextEncoder().encode(JSON.stringify(content, null, 2) + "\n");
+    const sha = await ghPutFile("data/content.json", bytesToBase64(bytes), msg);
+    setProgress(100);
+    markDirty(false);
+    setStatus(`Published & verified commit ${sha.slice(0, 7)}. GitHub Pages updates in ~30–60s.`);
+    toast("Published live to GitHub!");
+  }
+  async function saveOrDownloadAsset(folder, file, baseName, compress = true) {
+    setProgress(25);
+    const proc = await compressImage(file, 1600, compress);
+    const filename = `${slug(baseName)}-${Date.now().toString(36)}.${proc.ext}`;
+    const repoPath = `${folder}/${filename}`;
+    if (ghConnected) {
+      setStatus(`Uploading ${repoPath}...`);
+      setProgress(65);
+      await ghPutFile(repoPath, bytesToBase64(proc.bytes), `feat: upload ${repoPath}`);
+      setProgress(100);
+    } else {
+      downloadBlob(proc.blob, filename);
+      setProgress(100);
+      setStatus(`Downloaded ${filename} — place inside ${folder}/ on GitHub with exported content.json.`);
+    }
+    return repoPath;
   }
 
-  async function publishContentJson(msg = "chore: update portfolio content.json") {
-    const text = JSON.stringify(content, null, 2) + "\n";
-    const bytes = new TextEncoder().encode(text);
-    await ghPutFile("data/content.json", bytesToBase64(bytes), msg);
+  // Dropzones
+  function wireDrop(zoneSel, inputSel, hintSel, imgSel, pdfSel, onFiles, multi = false) {
+    const zone = $(zoneSel), input = $(inputSel);
+    if (!zone || !input) return;
+    const handle = (fileList) => {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      onFiles(multi ? files : files[0]);
+      const f = files[0];
+      if (imgSel && f.type.startsWith("image/")) {
+        const r = new FileReader();
+        r.onload = () => { $(imgSel).src = r.result; $(imgSel).hidden = false; if (pdfSel) $(pdfSel).hidden = true; if (hintSel) $(hintSel).hidden = true; };
+        r.readAsDataURL(f);
+      } else if (pdfSel && f.type === "application/pdf") {
+        const url = URL.createObjectURL(f);
+        $(pdfSel).src = url; $(pdfSel).hidden = false;
+        if (imgSel) $(imgSel).hidden = true;
+        if (hintSel) { $(hintSel).hidden = false; $(hintSel).innerHTML = `<strong>${esc(f.name)}</strong><span>${(f.size / 1024).toFixed(0)} KB PDF ready</span>`; }
+      } else if (hintSel) {
+        $(hintSel).innerHTML = `<strong>${files.length} file(s) selected</strong><span>Ready to process</span>`;
+      }
+    };
+    zone.addEventListener("click", () => input.click());
+    input.addEventListener("change", () => handle(input.files));
+    zone.addEventListener("dragover", (e) => { e.preventDefault(); zone.classList.add("drag"); });
+    zone.addEventListener("dragleave", () => zone.classList.remove("drag"));
+    zone.addEventListener("drop", (e) => { e.preventDefault(); zone.classList.remove("drag"); handle(e.dataTransfer.files); });
   }
 
+  wireDrop("#proj-dropzone", "#proj-file", "#proj-drop-hint", "#proj-preview", null, (f) => { pendingFiles.proj = f; });
+  wireDrop("#proj-shots-dropzone", "#proj-shots-file", "#proj-shots-hint", null, null, (fs) => { pendingFiles.shots = fs; }, true);
+  wireDrop("#cert-dropzone", "#cert-file", "#cert-drop-hint", "#cert-preview", "#cert-pdf-preview", (f) => { pendingFiles.cert = f; });
+  wireDrop("#gal-dropzone", "#gal-file", "#gal-drop-hint", "#gal-preview", null, (fs) => { pendingFiles.gal = fs; }, true);
+  wireDrop("#lab-dropzone", "#lab-file", "#lab-drop-hint", "#lab-preview", null, (f) => { pendingFiles.lab = f; });
+
+  // Avatar square 1:1 canvas cropper
+  wireDrop("#avatar-dropzone", "#avatar-file", "#avatar-drop-hint", null, null, (file) => {
+    if (!file || !file.type.startsWith("image/")) return;
+    const cv = $("#avatar-crop-canvas"), ctx = cv.getContext("2d");
+    const img = new Image(), url = URL.createObjectURL(file);
+    img.onload = () => {
+      URL.revokeObjectURL(url);
+      const side = Math.min(img.width, img.height);
+      const sx = (img.width - side) / 2, sy = (img.height - side) / 2;
+      ctx.clearRect(0, 0, cv.width, cv.height);
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, cv.width, cv.height);
+      cv.hidden = false; $("#avatar-drop-hint").hidden = true;
+      const outCv = document.createElement("canvas"); outCv.width = outCv.height = 512;
+      outCv.getContext("2d").drawImage(img, sx, sy, side, side, 0, 0, 512, 512);
+      outCv.toBlob((blob) => { avatarCropBlob = new File([blob], "avatar.webp", { type: "image/webp" }); }, "image/webp", 0.88);
+    };
+    img.src = url;
+  });
+
+  // GitHub Connection & Import/Export
   $("#btn-test-gh").addEventListener("click", async () => {
     const tok = $("#gh-token").value.trim();
     if (!tok) return toast("Paste a fine-grained PAT first.");
     sessionStorage.setItem("sr_gh_pat", tok);
     try {
-      setStatus("Verifying GitHub access...");
+      setStatus("Connecting to GitHub...");
       const meta = await ghRequest("data/content.json", "GET");
-      if (meta && meta.content) {
+      if (meta?.content && !dirty) {
         const decoded = new TextDecoder().decode(Uint8Array.from(atob(meta.content.replace(/\s+/g, "")), (c) => c.charCodeAt(0)));
         content = JSON.parse(decoded);
-        renderAllLists();
+        renderAll();
       }
       ghConnected = true;
-      $("#gh-status-pill").textContent = "GitHub Connected ✓";
+      $("#gh-status-pill").textContent = "Connected ✓";
       $("#btn-publish-json").hidden = false;
-      setStatus("Connected! Every new upload publishes directly to GitHub Pages.");
+      $("#btn-top-publish").hidden = false;
+      setStatus("Connected! Click Publish content.json anytime to push changes live.");
       toast("GitHub connected!");
     } catch (e) {
       ghConnected = false;
-      $("#gh-status-pill").textContent = "Connection Failed";
+      $("#gh-status-pill").textContent = "Auth Failed";
       setStatus(`GitHub error: ${e.message}`);
-      toast("Could not connect — check token scope.");
+      toast("Connection failed.");
     }
   });
-
   $("#btn-clear-token").addEventListener("click", () => {
     sessionStorage.removeItem("sr_gh_pat");
-    $("#gh-token").value = "";
-    ghConnected = false;
-    $("#gh-status-pill").textContent = "Offline Export Mode";
-    $("#btn-publish-json").hidden = true;
-    toast("Token cleared from session.");
+    $("#gh-token").value = ""; ghConnected = false;
+    $("#gh-status-pill").textContent = "Offline Mode";
+    $("#btn-publish-json").hidden = true; $("#btn-top-publish").hidden = true;
+    toast("Session token cleared.");
   });
-
+  const doPublish = async () => {
+    try { await publishContentJson(); } catch (e) { setProgress(0); setStatus(`Publish failed: ${e.message}`); toast("Publish failed."); }
+  };
+  $("#btn-publish-json").addEventListener("click", doPublish);
+  $("#btn-top-publish").addEventListener("click", doPublish);
   $("#btn-export-json").addEventListener("click", () => {
     downloadBlob(new Blob([JSON.stringify(content, null, 2) + "\n"], { type: "application/json" }), "content.json");
-    setStatus("Exported content.json — drop it inside data/content.json on GitHub.com.");
+    setStatus("Exported content.json — replace data/content.json in your GitHub repo.");
   });
-
-  $("#btn-publish-json").addEventListener("click", async () => {
-    try {
-      setStatus("Pushing data/content.json...");
-      await publishContentJson("chore: sync content.json via Studio");
-      setStatus("Published data/content.json! GitHub Pages refreshes in ~30 seconds.");
-      toast("Published to GitHub!");
-    } catch (e) { setStatus(`Publish failed: ${e.message}`); }
-  });
-
   $("#import-json-input").addEventListener("change", async (e) => {
-    const f = e.target.files[0];
-    if (!f) return;
-    try {
-      content = JSON.parse(await f.text());
-      renderAllLists();
-      toast("Imported content.json");
-    } catch { toast("Invalid JSON file."); }
+    const f = e.target.files[0]; if (!f) return;
+    try { content = JSON.parse(await f.text()); ensureSchema(); markDirty(true); renderAll(); toast("Imported content.json."); }
+    catch { toast("Invalid JSON file."); }
+  });
+  $("#btn-reset-draft").addEventListener("click", () => {
+    if (!confirm("Discard unsaved local draft and reload data/content.json?")) return;
+    try { localStorage.removeItem(DRAFT_KEY); } catch {}
+    dirty = false; location.reload();
   });
 
-  async function saveOrDownloadAsset(folder, file, baseName, compress) {
-    const processed = await compressImageIfNeeded(file, 1600, compress);
-    const filename = `${slug(baseName)}-${Date.now().toString(36)}.${processed.ext}`;
-    const repoPath = `${folder}/${filename}`;
-    if (ghConnected) {
-      setStatus(`Uploading ${repoPath} to GitHub...`);
-      await ghPutFile(repoPath, bytesToBase64(processed.bytes), `feat: upload ${repoPath}`);
-    } else {
-      downloadBlob(processed.blob, filename);
-      setStatus(`Downloaded ${filename} — place it in ${folder}/ on GitHub.com along with exported content.json.`);
+  function ensureSchema() {
+    content = content || {};
+    content.schemaVersion = 2;
+    content.settings = content.settings || {};
+    content.settings.visibleSections = content.settings.visibleSections || { work: true, engineering: true, skills: true, credentials: true, journey: true, lab: true, moments: true, about: true, connect: true };
+    content.settings.sectionOrder = content.settings.sectionOrder || ["work", "engineering", "skills", "credentials", "journey", "lab", "moments", "about", "connect"];
+    content.profile = content.profile || { about: [], socials: [], timeline: [] };
+    content.projects = content.projects || [];
+    content.skills = content.skills || [];
+    content.certificates = content.certificates || [];
+    content.gallery = content.gallery || [];
+    content.experiments = content.experiments || [];
+    content.bookPages = content.bookPages || [];
+    // Migrate legacy profile.stack -> skills if empty
+    if (!content.skills.length && Array.isArray(content.profile.stack)) {
+      content.profile.stack.forEach((g) => (g.items || []).forEach((name, idx) => {
+        content.skills.push({ id: `sk-${slug(name)}-${idx}`, name, category: g.group, description: "", icon: "code", featured: idx < 2 });
+      }));
     }
-    return repoPath;
   }
 
-  // Save Certificate
-  $("#cert-form").addEventListener("submit", async (e) => {
+  // Generic Move / Delete Helper
+  function reorder(arr, i, dir) {
+    const j = i + dir;
+    if (j < 0 || j >= arr.length) return;
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+    markDirty(true); renderAll();
+  }
+  function confirmDelete(arr, i, label) {
+    if (!confirm(`Permanently remove "${label}"?`)) return;
+    arr.splice(i, 1);
+    markDirty(true); renderAll();
+    toast("Removed.");
+  }
+
+  // PROFILE & SOCIALS
+  function fillProfileForm() {
+    const p = content.profile;
+    $("#pr-name").value = p.name || ""; $("#pr-role").value = p.role || "";
+    $("#pr-avail").value = p.availability || ""; $("#pr-degree").value = p.degree || "";
+    $("#pr-college").value = p.college || ""; $("#pr-loc").value = p.location || "";
+    $("#pr-email").value = p.email || ""; $("#pr-gh").value = p.githubUsername || "";
+    $("#pr-tagline").value = p.tagline || "";
+    $("#pr-about").value = (p.about || []).join("\n\n");
+  }
+  $("#profile-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    if (!pendingFiles.cert) return toast("Please attach a certificate image or PDF.");
-    const btn = $("#btn-save-cert"); btn.disabled = true; btn.textContent = "Saving...";
+    const p = content.profile;
+    p.name = $("#pr-name").value.trim(); p.role = $("#pr-role").value.trim();
+    p.availability = $("#pr-avail").value.trim(); p.degree = $("#pr-degree").value.trim();
+    p.college = $("#pr-college").value.trim(); p.location = $("#pr-loc").value.trim();
+    p.email = $("#pr-email").value.trim(); p.githubUsername = $("#pr-gh").value.trim();
+    p.tagline = $("#pr-tagline").value.trim();
+    p.about = $("#pr-about").value.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean);
+    markDirty(true); toast("Profile saved to draft.");
+  });
+  $("#btn-save-avatar").addEventListener("click", async () => {
+    if (!avatarCropBlob) return toast("Drop an image first.");
     try {
-      const title = $("#c-title").value.trim();
-      const repoPath = await saveOrDownloadAsset("uploads/certificates", pendingFiles.cert, title, $("#c-compress").checked);
-      content.certificates = content.certificates || [];
-      content.certificates.unshift({
-        id: slug(title) + "-" + Date.now().toString(36),
-        title,
-        category: $("#c-cat").value,
-        issuer: $("#c-issuer").value.trim(),
-        date: $("#c-date").value.trim(),
-        verifyUrl: $("#c-url").value.trim(),
-        note: $("#c-note").value.trim(),
-        file: repoPath,
-      });
-      if (ghConnected) await publishContentJson(`feat: add certificate "${title}"`);
-      e.target.reset(); pendingFiles.cert = null;
-      $("#cert-preview").classList.add("hidden"); $("#cert-drop-hint").classList.remove("hidden");
-      renderAllLists();
-      toast(ghConnected ? "Certificate published live!" : "Certificate added — export content.json too.");
-    } catch (err) { setStatus(`Error: ${err.message}`); toast("Upload failed."); }
-    finally { btn.disabled = false; btn.textContent = "Add Certificate"; }
+      const path = await saveOrDownloadAsset("uploads/gallery", avatarCropBlob, "avatar", false);
+      content.profile.avatar = path;
+      avatarCropBlob = null;
+      markDirty(true); toast("Avatar updated!");
+    } catch (e) { setStatus(`Avatar error: ${e.message}`); }
+  });
+  $("#social-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    content.profile.socials = content.profile.socials || [];
+    content.profile.socials.push({ label: $("#so-label").value.trim(), handle: $("#so-handle").value.trim(), url: $("#so-url").value.trim(), icon: $("#so-icon").value });
+    e.target.reset(); markDirty(true); renderAll(); toast("Social link added.");
   });
 
-  // Save Project
+  // PROJECTS CRUD
+  function resetProjForm() {
+    editing.proj = -1; $("#proj-form").reset();
+    $("#p-published").checked = true; $("#proj-form-title").textContent = "Add Project";
+    $("#btn-save-proj").textContent = "Add Project"; $("#proj-cancel-edit").hidden = true;
+    $("#proj-preview").hidden = true; $("#proj-drop-hint").hidden = false;
+    pendingFiles.proj = null; pendingFiles.shots = [];
+  }
+  $("#proj-cancel-edit").addEventListener("click", resetProjForm);
   $("#proj-form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const btn = $("#btn-save-proj"); btn.disabled = true; btn.textContent = "Saving...";
+    const btn = $("#btn-save-proj"); btn.disabled = true;
     try {
       const title = $("#p-title").value.trim();
-      let cover = "assets/covers/xovix.svg";
+      const existing = editing.proj >= 0 ? content.projects[editing.proj] : {};
+      let cover = existing.cover || "assets/covers/xovix.svg";
       if (pendingFiles.proj) cover = await saveOrDownloadAsset("uploads/projects", pendingFiles.proj, title, true);
-      content.projects = content.projects || [];
-      content.projects.unshift({
-        id: slug(title) + "-" + Date.now().toString(36),
-        title,
-        badge: $("#p-badge").value.trim() || "New Build",
-        category: $("#p-cat").value,
-        year: $("#p-year").value.trim() || "2026",
-        featured: $("#p-featured").checked,
+      const shots = Array.isArray(existing.screenshots) ? [...existing.screenshots] : [];
+      for (const sf of pendingFiles.shots) shots.push(await saveOrDownloadAsset("uploads/projects", sf, `${title}-shot`, true));
+      const obj = {
+        id: existing.id || `${slug(title)}-${Date.now().toString(36)}`,
+        title, badge: $("#p-badge").value.trim() || "Build", category: $("#p-cat").value.trim() || "AI & Systems",
+        year: $("#p-year").value.trim() || "2026", featured: $("#p-featured").checked, published: $("#p-published").checked,
         repoName: ($("#p-repo").value.split("/").pop() || "").replace(/\.git$/, ""),
         summary: $("#p-summary").value.trim(),
-        highlights: $("#p-highlights").value.split(/\n+/).map((x) => x.trim()).filter(Boolean),
         stack: $("#p-stack").value.split(",").map((x) => x.trim()).filter(Boolean),
-        cover,
-        repoUrl: $("#p-repo").value.trim(),
-        liveUrl: $("#p-live").value.trim(),
-      });
-      if (ghConnected) await publishContentJson(`feat: add project "${title}"`);
-      e.target.reset(); pendingFiles.proj = null;
-      $("#proj-preview").classList.add("hidden"); $("#proj-drop-hint").classList.remove("hidden");
-      renderAllLists();
-      toast(ghConnected ? "Project published live!" : "Project added — export content.json.");
+        highlights: $("#p-highlights").value.split(/\n+/).map((x) => x.trim()).filter(Boolean),
+        contribution: $("#p-contrib").value.trim(), architecture: $("#p-arch").value.trim(),
+        challenges: $("#p-chal").value.trim(), outcomes: $("#p-out").value.trim(),
+        cover, screenshots: shots, repoUrl: $("#p-repo").value.trim(), liveUrl: $("#p-live").value.trim(),
+      };
+      if (editing.proj >= 0) content.projects[editing.proj] = obj;
+      else content.projects.unshift(obj);
+      resetProjForm(); markDirty(true); renderAll();
+      toast("Project saved to draft.");
+    } catch (err) { setStatus(`Error: ${err.message}`); toast("Project save failed."); }
+    finally { btn.disabled = false; }
+  });
+  $("#search-projs").addEventListener("input", renderAll);
+
+  // SKILLS CRUD
+  function resetSkillForm() {
+    editing.skill = -1; $("#skill-form").reset();
+    $("#skill-form-title").textContent = "Add Skill"; $("#btn-save-skill").textContent = "Add Skill"; $("#skill-cancel-edit").hidden = true;
+  }
+  $("#skill-cancel-edit").addEventListener("click", resetSkillForm);
+  $("#skill-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const obj = {
+      id: editing.skill >= 0 ? content.skills[editing.skill].id : `sk-${slug($("#sk-name").value)}-${Date.now().toString(36)}`,
+      name: $("#sk-name").value.trim(), category: $("#sk-cat").value,
+      icon: $("#sk-icon").value.trim() || "code", description: $("#sk-desc").value.trim(),
+      featured: $("#sk-feat").checked,
+    };
+    if (editing.skill >= 0) content.skills[editing.skill] = obj;
+    else content.skills.push(obj);
+    resetSkillForm(); markDirty(true); renderAll(); toast("Skill saved.");
+  });
+  $("#search-skills").addEventListener("input", renderAll);
+
+  // CERTIFICATES CRUD
+  function resetCertForm() {
+    editing.cert = -1; $("#cert-form").reset(); $("#c-compress").checked = true;
+    $("#cert-form-title").textContent = "Add Certificate (Image or PDF)"; $("#btn-save-cert").textContent = "Add Certificate";
+    $("#cert-cancel-edit").hidden = true; $("#cert-preview").hidden = true; $("#cert-pdf-preview").hidden = true;
+    $("#cert-drop-hint").hidden = false; pendingFiles.cert = null;
+  }
+  $("#cert-cancel-edit").addEventListener("click", resetCertForm);
+  $("#cert-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const existing = editing.cert >= 0 ? content.certificates[editing.cert] : null;
+    if (!pendingFiles.cert && !existing) return toast("Attach a certificate image or PDF first.");
+    const btn = $("#btn-save-cert"); btn.disabled = true;
+    try {
+      const title = $("#c-title").value.trim();
+      let file = existing?.file || "";
+      if (pendingFiles.cert) file = await saveOrDownloadAsset("uploads/certificates", pendingFiles.cert, title, $("#c-compress").checked);
+      const obj = {
+        id: existing?.id || `${slug(title)}-${Date.now().toString(36)}`,
+        title, category: $("#c-cat").value, issuer: $("#c-issuer").value.trim(),
+        date: $("#c-date").value.trim(), verifyUrl: $("#c-url").value.trim(),
+        alt: $("#c-alt").value.trim(), note: $("#c-note").value.trim(), file,
+      };
+      if (editing.cert >= 0) content.certificates[editing.cert] = obj;
+      else content.certificates.unshift(obj);
+      resetCertForm(); markDirty(true); renderAll(); toast("Certificate saved.");
     } catch (err) { setStatus(`Error: ${err.message}`); toast("Upload failed."); }
-    finally { btn.disabled = false; btn.textContent = "Add Project"; }
+    finally { btn.disabled = false; }
   });
 
-  // Save Gallery Photo
+  // MOMENTS MULTI-UPLOAD
   $("#gal-form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    if (!pendingFiles.gal) return toast("Drop a photo first.");
-    const btn = $("#btn-save-gal"); btn.disabled = true; btn.textContent = "Saving...";
+    if (!pendingFiles.gal.length) return toast("Select one or more photos first.");
+    const btn = $("#btn-save-gal"); btn.disabled = true;
     try {
-      const caption = $("#g-caption").value.trim();
-      const repoPath = await saveOrDownloadAsset("uploads/gallery", pendingFiles.gal, caption, true);
-      content.gallery = content.gallery || [];
-      content.gallery.unshift({ id: slug(caption) + "-" + Date.now().toString(36), caption, meta: $("#g-meta").value.trim(), file: repoPath });
-      if (ghConnected) await publishContentJson(`feat: add photo "${caption}"`);
-      e.target.reset(); pendingFiles.gal = null;
-      $("#gal-preview").classList.add("hidden"); $("#gal-drop-hint").classList.remove("hidden");
-      renderAllLists();
-      toast(ghConnected ? "Photo published live!" : "Photo added — export content.json.");
+      const baseCap = $("#g-caption").value.trim();
+      const cat = $("#g-cat").value.trim();
+      const meta = $("#g-meta").value.trim();
+      const alt = $("#g-alt").value.trim();
+      for (let i = 0; i < pendingFiles.gal.length; i++) {
+        const fp = await saveOrDownloadAsset("uploads/gallery", pendingFiles.gal[i], `${baseCap}-${i + 1}`, true);
+        content.gallery.unshift({ id: `${slug(baseCap)}-${Date.now().toString(36)}-${i}`, caption: pendingFiles.gal.length > 1 ? `${baseCap} #${i + 1}` : baseCap, category: cat, meta, alt: alt || baseCap, file: fp });
+      }
+      e.target.reset(); pendingFiles.gal = [];
+      $("#gal-preview").hidden = true; $("#gal-drop-hint").hidden = false;
+      markDirty(true); renderAll(); toast("Moment(s) saved.");
     } catch (err) { setStatus(`Error: ${err.message}`); toast("Upload failed."); }
-    finally { btn.disabled = false; btn.textContent = "Add Photo"; }
+    finally { btn.disabled = false; }
   });
 
-  // Update Avatar
-  $("#avatar-form").addEventListener("submit", async (e) => {
+  // TIMELINE CRUD
+  function resetTlForm() {
+    editing.tl = -1; $("#tl-form").reset();
+    $("#tl-form-title").textContent = "Add Milestone"; $("#btn-save-tl").textContent = "Add Milestone"; $("#tl-cancel-edit").hidden = true;
+  }
+  $("#tl-cancel-edit").addEventListener("click", resetTlForm);
+  $("#tl-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    if (!pendingFiles.avatar) return toast("Choose a profile photo first.");
-    const btn = $("#btn-save-avatar"); btn.disabled = true; btn.textContent = "Saving...";
-    try {
-      const repoPath = await saveOrDownloadAsset("uploads/gallery", pendingFiles.avatar, "avatar", true);
-      content.profile.avatar = repoPath;
-      if (ghConnected) await publishContentJson("feat: update profile avatar");
-      pendingFiles.avatar = null;
-      $("#avatar-preview").classList.add("hidden"); $("#avatar-drop-hint").classList.remove("hidden");
-      toast(ghConnected ? "Profile photo updated live!" : "Avatar saved — export content.json.");
-    } catch (err) { setStatus(`Error: ${err.message}`); }
-    finally { btn.disabled = false; btn.textContent = "Update Avatar"; }
+    content.profile.timeline = content.profile.timeline || [];
+    const obj = { id: editing.tl >= 0 ? content.profile.timeline[editing.tl].id : `tl-${Date.now().toString(36)}`, period: $("#tl-period").value.trim(), title: $("#tl-title").value.trim(), detail: $("#tl-detail").value.trim(), linkedProjectId: $("#tl-proj").value };
+    if (editing.tl >= 0) content.profile.timeline[editing.tl] = obj;
+    else content.profile.timeline.unshift(obj);
+    resetTlForm(); markDirty(true); renderAll(); toast("Milestone saved.");
   });
 
-  function renderAllLists() {
-    const certs = content.certificates || [], projs = content.projects || [], gal = content.gallery || [];
-    $("#count-certs").textContent = String(certs.length);
-    $("#count-projs").textContent = String(projs.length);
-    $("#count-gal").textContent = String(gal.length);
+  // DIGITAL LAB CRUD
+  function resetLabForm() {
+    editing.lab = -1; $("#lab-form").reset();
+    $("#lab-form-title").textContent = "Add Experiment"; $("#btn-save-lab").textContent = "Add Experiment";
+    $("#lab-cancel-edit").hidden = true; $("#lab-preview").hidden = true; $("#lab-drop-hint").hidden = false; pendingFiles.lab = null;
+  }
+  $("#lab-cancel-edit").addEventListener("click", resetLabForm);
+  $("#lab-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const existing = editing.lab >= 0 ? content.experiments[editing.lab] : null;
+    try {
+      let image = existing?.image || "";
+      if (pendingFiles.lab) image = await saveOrDownloadAsset("uploads/projects", pendingFiles.lab, $("#l-title").value, true);
+      const obj = { id: existing?.id || `exp-${Date.now().toString(36)}`, title: $("#l-title").value.trim(), url: $("#l-url").value.trim(), description: $("#l-desc").value.trim(), stack: $("#l-stack").value.split(",").map((x) => x.trim()).filter(Boolean), featured: $("#l-feat").checked, image };
+      if (editing.lab >= 0) content.experiments[editing.lab] = obj;
+      else content.experiments.unshift(obj);
+      resetLabForm(); markDirty(true); renderAll(); toast("Experiment saved.");
+    } catch (err) { setStatus(`Error: ${err.message}`); toast("Failed to save experiment."); }
+  });
 
-    $("#list-certs").innerHTML = certs.length ? certs.map((c, i) => `
-      <div class="manage-item">
-        <div class="manage-item-info">
-          ${c.file.endsWith(".pdf") ? `<div class="manage-thumb" style="display:grid;place-items:center;font-size:10px;font-family:var(--font-mono)">PDF</div>` : `<img class="manage-thumb" src="${esc(c.file)}" alt="" />`}
-          <div><strong>${esc(c.title)}</strong><span>${esc(c.category)} · ${esc(c.issuer)} · ${esc(c.date)}</span></div>
-        </div>
-        <button class="btn-danger" data-del="certificates:${i}">Remove</button>
-      </div>`).join("") : `<p class="muted">No certificates yet.</p>`;
+  // SETTINGS & BOOK PAGES
+  function fillSettingsForm() {
+    const s = content.settings;
+    $("#set-kicker").value = s.heroKicker || ""; $("#set-hl1").value = s.heroHeadlineTop || "";
+    $("#set-hl2").value = s.heroHeadlineBottom || ""; $("#set-ch1").value = s.connectHeading || "";
+    $("#set-ch2").value = s.connectAccent || ""; $("#set-footer").value = s.footerNote || "";
+    $("#set-theme").value = s.defaultTheme || "dark";
+  }
+  $("#settings-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const s = content.settings;
+    s.heroKicker = $("#set-kicker").value.trim(); s.heroHeadlineTop = $("#set-hl1").value.trim();
+    s.heroHeadlineBottom = $("#set-hl2").value.trim(); s.connectHeading = $("#set-ch1").value.trim();
+    s.connectAccent = $("#set-ch2").value.trim(); s.footerNote = $("#set-footer").value.trim();
+    s.defaultTheme = $("#set-theme").value;
+    markDirty(true); toast("Site customization saved.");
+  });
+  function resetBookForm() {
+    editing.bk = -1; $("#book-page-form").reset();
+    $("#bp-form-title").textContent = "Add Book Page"; $("#btn-save-bk").textContent = "Add Book Page"; $("#bk-cancel-edit").hidden = true;
+  }
+  $("#bk-cancel-edit").addEventListener("click", resetBookForm);
+  $("#book-page-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const obj = {
+      label: $("#bk-label").value.trim(), title: $("#bk-title").value.trim(), accent: $("#bk-accent").value.trim(),
+      body: $("#bk-body").value.split(/\n{2,}/).map((x) => x.trim()).filter(Boolean),
+      bullets: $("#bk-bullets").value.split(/\n+/).map((x) => x.trim()).filter(Boolean),
+      stamp: $("#bk-stamp").value.trim(), sign: $("#bk-sign").value.trim(),
+    };
+    if (editing.bk >= 0) content.bookPages[editing.bk] = obj;
+    else content.bookPages.push(obj);
+    resetBookForm(); markDirty(true); renderAll(); toast("Book page saved.");
+  });
 
-    $("#list-projs").innerHTML = projs.map((p, i) => `
+  // Render All Management Lists
+  function renderAll() {
+    const projs = content.projects || [], skills = content.skills || [], certs = content.certificates || [];
+    const gal = content.gallery || [], tl = content.profile.timeline || [], lab = content.experiments || [];
+    $("#st-proj").textContent = $("#nav-c-proj").textContent = String(projs.length);
+    $("#st-skill").textContent = $("#nav-c-skill").textContent = String(skills.length);
+    $("#st-cert").textContent = $("#nav-c-cert").textContent = String(certs.length);
+    $("#st-gal").textContent = $("#nav-c-gal").textContent = String(gal.length);
+    $("#st-lab").textContent = $("#nav-c-lab").textContent = String(lab.length);
+    $("#st-tl").textContent = $("#nav-c-tl").textContent = String(tl.length);
+
+    $("#tl-proj").innerHTML = `<option value="">None</option>` + projs.map((p) => `<option value="${esc(p.id)}">${esc(p.title)}</option>`).join("");
+
+    // Socials
+    $("#list-socials").innerHTML = (content.profile.socials || []).map((s, i) => `
+      <div class="manage-item"><div class="manage-item-info"><div><strong>${esc(s.label)}</strong><span>${esc(s.handle)} · ${esc(s.url)}</span></div></div>
+      <div class="item-btns"><button class="btn-danger" data-sdel="${i}">Remove</button></div></div>`).join("");
+    $$("[data-sdel]").forEach((b) => b.addEventListener("click", () => confirmDelete(content.profile.socials, Number(b.dataset.sdel), content.profile.socials[Number(b.dataset.sdel)].label)));
+
+    // Projects
+    const pq = ($("#search-projs").value || "").toLowerCase();
+    $("#list-projs").innerHTML = projs.map((p, i) => {
+      if (pq && !p.title.toLowerCase().includes(pq) && !(p.category || "").toLowerCase().includes(pq)) return "";
+      return `
       <div class="manage-item">
         <div class="manage-item-info">
           <img class="manage-thumb" src="${esc(p.cover || "assets/covers/xovix.svg")}" alt="" />
-          <div><strong>${esc(p.title)}</strong><span>${esc(p.badge || p.category)} · ${esc(p.year || "")}</span></div>
+          <div><strong>${esc(p.title)} ${p.published === false ? "(DRAFT)" : ""}</strong><span>${esc(p.badge || "")} · ${esc(p.category)} · ${esc(p.year || "")}</span></div>
         </div>
-        <button class="btn-danger" data-del="projects:${i}">Remove</button>
-      </div>`).join("");
+        <div class="item-btns">
+          <button class="btn-mini" data-pmv="${i}:-1">↑</button><button class="btn-mini" data-pmv="${i}:1">↓</button>
+          <button class="btn-mini" data-ped="${i}">Edit</button>
+          <button class="btn-danger" data-pdel="${i}">Delete</button>
+        </div>
+      </div>`;
+    }).join("") || `<p class="muted">No matching projects.</p>`;
+    $$("[data-pmv]").forEach((b) => b.addEventListener("click", () => { const [i, d] = b.dataset.pmv.split(":").map(Number); reorder(content.projects, i, d); }));
+    $$("[data-pdel]").forEach((b) => b.addEventListener("click", () => confirmDelete(content.projects, Number(b.dataset.pdel), content.projects[Number(b.dataset.pdel)].title)));
+    $$("[data-ped]").forEach((b) => b.addEventListener("click", () => {
+      const i = Number(b.dataset.ped), p = content.projects[i]; editing.proj = i;
+      $("#p-title").value = p.title || ""; $("#p-cat").value = p.category || ""; $("#p-badge").value = p.badge || "";
+      $("#p-year").value = p.year || ""; $("#p-repo").value = p.repoUrl || ""; $("#p-live").value = p.liveUrl || "";
+      $("#p-summary").value = p.summary || ""; $("#p-stack").value = (p.stack || []).join(", ");
+      $("#p-highlights").value = (p.highlights || []).join("\n"); $("#p-contrib").value = p.contribution || "";
+      $("#p-arch").value = p.architecture || ""; $("#p-chal").value = p.challenges || ""; $("#p-out").value = p.outcomes || "";
+      $("#p-featured").checked = !!p.featured; $("#p-published").checked = p.published !== false;
+      $("#proj-form-title").textContent = `Editing: ${p.title}`; $("#btn-save-proj").textContent = "Update Project"; $("#proj-cancel-edit").hidden = false;
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }));
 
-    $("#list-gal").innerHTML = gal.length ? gal.map((g, i) => `
+    // Skills
+    const sq = ($("#search-skills").value || "").toLowerCase();
+    $("#list-skills").innerHTML = skills.map((s, i) => {
+      if (sq && !s.name.toLowerCase().includes(sq) && !(s.category || "").toLowerCase().includes(sq)) return "";
+      return `
+      <div class="manage-item">
+        <div class="manage-item-info"><div><strong>${esc(s.name)} ${s.featured ? "★" : ""}</strong><span>${esc(s.category)} · ${esc(s.description || "")}</span></div></div>
+        <div class="item-btns">
+          <button class="btn-mini" data-smv="${i}:-1">↑</button><button class="btn-mini" data-smv="${i}:1">↓</button>
+          <button class="btn-mini" data-sed="${i}">Edit</button><button class="btn-danger" data-sdel2="${i}">Delete</button>
+        </div>
+      </div>`;
+    }).join("") || `<p class="muted">No matching skills.</p>`;
+    $$("[data-smv]").forEach((b) => b.addEventListener("click", () => { const [i, d] = b.dataset.smv.split(":").map(Number); reorder(content.skills, i, d); }));
+    $$("[data-sdel2]").forEach((b) => b.addEventListener("click", () => confirmDelete(content.skills, Number(b.dataset.sdel2), content.skills[Number(b.dataset.sdel2)].name)));
+    $$("[data-sed]").forEach((b) => b.addEventListener("click", () => {
+      const i = Number(b.dataset.sed), s = content.skills[i]; editing.skill = i;
+      $("#sk-name").value = s.name; $("#sk-cat").value = s.category; $("#sk-icon").value = s.icon || "code";
+      $("#sk-desc").value = s.description || ""; $("#sk-feat").checked = !!s.featured;
+      $("#skill-form-title").textContent = `Editing: ${s.name}`; $("#btn-save-skill").textContent = "Update Skill"; $("#skill-cancel-edit").hidden = false;
+    }));
+
+    // Certificates
+    $("#list-certs").innerHTML = certs.map((c, i) => `
+      <div class="manage-item">
+        <div class="manage-item-info">
+          ${(c.file || "").toLowerCase().endsWith(".pdf") ? `<div class="manage-thumb" style="display:grid;place-items:center;font-family:var(--font-mono);font-size:10px;color:var(--amber);">PDF</div>` : `<img class="manage-thumb" src="${esc(c.file)}" alt="" />`}
+          <div><strong>${esc(c.title)}</strong><span>${esc(c.category)} · ${esc(c.issuer)} · ${esc(c.date)}</span></div>
+        </div>
+        <div class="item-btns">
+          <button class="btn-mini" data-ced="${i}">Edit</button><button class="btn-danger" data-cdel="${i}">Delete</button>
+        </div>
+      </div>`).join("") || `<p class="muted">No certificates uploaded yet.</p>`;
+    $$("[data-cdel]").forEach((b) => b.addEventListener("click", () => confirmDelete(content.certificates, Number(b.dataset.cdel), content.certificates[Number(b.dataset.cdel)].title)));
+    $$("[data-ced]").forEach((b) => b.addEventListener("click", () => {
+      const i = Number(b.dataset.ced), c = content.certificates[i]; editing.cert = i;
+      $("#c-title").value = c.title; $("#c-cat").value = c.category; $("#c-issuer").value = c.issuer;
+      $("#c-date").value = c.date; $("#c-url").value = c.verifyUrl || ""; $("#c-alt").value = c.alt || ""; $("#c-note").value = c.note || "";
+      $("#cert-form-title").textContent = `Editing: ${c.title}`; $("#btn-save-cert").textContent = "Update Certificate"; $("#cert-cancel-edit").hidden = false;
+    }));
+
+    // Gallery
+    $("#list-gal").innerHTML = gal.map((g, i) => `
       <div class="manage-item">
         <div class="manage-item-info">
           <img class="manage-thumb" src="${esc(g.file)}" alt="" />
-          <div><strong>${esc(g.caption)}</strong><span>${esc(g.meta || "")}</span></div>
+          <div><strong>${esc(g.caption)}</strong><span>${esc(g.category || "Moment")} · ${esc(g.meta || "")}</span></div>
         </div>
-        <button class="btn-danger" data-del="gallery:${i}">Remove</button>
-      </div>`).join("") : `<p class="muted">No photos yet.</p>`;
+        <div class="item-btns">
+          <button class="btn-mini" data-gmv="${i}:-1">↑</button><button class="btn-mini" data-gmv="${i}:1">↓</button>
+          <button class="btn-danger" data-gdel="${i}">Delete</button>
+        </div>
+      </div>`).join("") || `<p class="muted">No moments yet.</p>`;
+    $$("[data-gmv]").forEach((b) => b.addEventListener("click", () => { const [i, d] = b.dataset.gmv.split(":").map(Number); reorder(content.gallery, i, d); }));
+    $$("[data-gdel]").forEach((b) => b.addEventListener("click", () => confirmDelete(content.gallery, Number(b.dataset.gdel), content.gallery[Number(b.dataset.gdel)].caption)));
 
-    $$("[data-del]").forEach((b) => b.addEventListener("click", async () => {
-      const [key, idx] = b.getAttribute("data-del").split(":");
-      content[key].splice(Number(idx), 1);
-      renderAllLists();
-      if (ghConnected) {
-        try { await publishContentJson(`chore: remove item from ${key}`); toast("Updated live on GitHub."); }
-        catch (err) { setStatus(`Delete sync failed: ${err.message}`); }
-      } else {
-        setStatus("Removed locally — click Export content.json to save changes.");
-      }
+    // Timeline
+    $("#list-tl").innerHTML = tl.map((t, i) => `
+      <div class="manage-item">
+        <div class="manage-item-info"><div><strong>${esc(t.title)}</strong><span>${esc(t.period)}</span></div></div>
+        <div class="item-btns">
+          <button class="btn-mini" data-tmv="${i}:-1">↑</button><button class="btn-mini" data-tmv="${i}:1">↓</button>
+          <button class="btn-mini" data-ted="${i}">Edit</button><button class="btn-danger" data-tdel="${i}">Delete</button>
+        </div>
+      </div>`).join("");
+    $$("[data-tmv]").forEach((b) => b.addEventListener("click", () => { const [i, d] = b.dataset.tmv.split(":").map(Number); reorder(content.profile.timeline, i, d); }));
+    $$("[data-tdel]").forEach((b) => b.addEventListener("click", () => confirmDelete(content.profile.timeline, Number(b.dataset.tdel), content.profile.timeline[Number(b.dataset.tdel)].title)));
+    $$("[data-ted]").forEach((b) => b.addEventListener("click", () => {
+      const i = Number(b.dataset.ted), t = content.profile.timeline[i]; editing.tl = i;
+      $("#tl-period").value = t.period || ""; $("#tl-title").value = t.title || ""; $("#tl-detail").value = t.detail || ""; $("#tl-proj").value = t.linkedProjectId || "";
+      $("#tl-form-title").textContent = `Editing: ${t.title}`; $("#btn-save-tl").textContent = "Update Milestone"; $("#tl-cancel-edit").hidden = false;
+    }));
+
+    // Lab
+    $("#list-lab").innerHTML = lab.map((x, i) => `
+      <div class="manage-item">
+        <div class="manage-item-info"><div><strong>${esc(x.title)}</strong><span>${esc((x.stack || []).join(", "))}</span></div></div>
+        <div class="item-btns">
+          <button class="btn-mini" data-led="${i}">Edit</button><button class="btn-danger" data-ldel="${i}">Delete</button>
+        </div>
+      </div>`).join("") || `<p class="muted">No lab experiments yet.</p>`;
+    $$("[data-ldel]").forEach((b) => b.addEventListener("click", () => confirmDelete(content.experiments, Number(b.dataset.ldel), content.experiments[Number(b.dataset.ldel)].title)));
+    $$("[data-led]").forEach((b) => b.addEventListener("click", () => {
+      const i = Number(b.dataset.led), x = content.experiments[i]; editing.lab = i;
+      $("#l-title").value = x.title || ""; $("#l-url").value = x.url || ""; $("#l-desc").value = x.description || "";
+      $("#l-stack").value = (x.stack || []).join(", "); $("#l-feat").checked = !!x.featured;
+      $("#lab-form-title").textContent = `Editing: ${x.title}`; $("#btn-save-lab").textContent = "Update Experiment"; $("#lab-cancel-edit").hidden = false;
+    }));
+
+    // Sections Order & Visibility
+    const order = content.settings.sectionOrder;
+    const vis = content.settings.visibleSections;
+    $("#list-sections").innerHTML = order.map((key, i) => `
+      <div class="manage-item">
+        <label class="check-inline"><input type="checkbox" data-svis="${esc(key)}" ${vis[key] !== false ? "checked" : ""} /> <strong>${esc(key.toUpperCase())}</strong></label>
+        <div class="item-btns"><button class="btn-mini" data-secmv="${i}:-1">↑</button><button class="btn-mini" data-secmv="${i}:1">↓</button></div>
+      </div>`).join("");
+    $$("[data-svis]").forEach((ch) => ch.addEventListener("change", () => { content.settings.visibleSections[ch.dataset.svis] = ch.checked; markDirty(true); }));
+    $$("[data-secmv]").forEach((b) => b.addEventListener("click", () => { const [i, d] = b.dataset.secmv.split(":").map(Number); reorder(content.settings.sectionOrder, i, d); }));
+
+    // Book Pages
+    $("#list-book-pages").innerHTML = (content.bookPages || []).map((pg, i) => `
+      <div class="manage-item">
+        <div class="manage-item-info"><div><strong>${esc(pg.title)} ${esc(pg.accent || "")}</strong><span>${esc(pg.label || "")}</span></div></div>
+        <div class="item-btns">
+          <button class="btn-mini" data-bkmv="${i}:-1">↑</button><button class="btn-mini" data-bkmv="${i}:1">↓</button>
+          <button class="btn-mini" data-bked="${i}">Edit</button><button class="btn-danger" data-bkdel="${i}">Delete</button>
+        </div>
+      </div>`).join("");
+    $$("[data-bkmv]").forEach((b) => b.addEventListener("click", () => { const [i, d] = b.dataset.bkmv.split(":").map(Number); reorder(content.bookPages, i, d); }));
+    $$("[data-bkdel]").forEach((b) => b.addEventListener("click", () => confirmDelete(content.bookPages, Number(b.dataset.bkdel), content.bookPages[Number(b.dataset.bkdel)].title)));
+    $$("[data-bked]").forEach((b) => b.addEventListener("click", () => {
+      const i = Number(b.dataset.bked), pg = content.bookPages[i]; editing.bk = i;
+      $("#bk-label").value = pg.label || ""; $("#bk-title").value = pg.title || ""; $("#bk-accent").value = pg.accent || "";
+      $("#bk-body").value = (pg.body || []).join("\n\n"); $("#bk-bullets").value = (pg.bullets || []).join("\n");
+      $("#bk-stamp").value = pg.stamp || ""; $("#bk-sign").value = pg.sign || "";
+      $("#bp-form-title").textContent = `Editing Page ${i + 1}`; $("#btn-save-bk").textContent = "Update Page"; $("#bk-cancel-edit").hidden = false;
     }));
   }
 
-  fetch("data/content.json?t=" + Date.now())
-    .then((r) => r.json())
-    .then((j) => { content = j; renderAllLists(); })
-    .catch(() => { content = { profile: {}, projects: [], certificates: [], gallery: [] }; setStatus("Could not load data/content.json — running empty draft."); });
+  // Boot: restore local draft if present, else fetch data/content.json
+  const cachedDraft = (() => { try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || "null"); } catch { return null; } })();
+  if (cachedDraft && cachedDraft.profile) {
+    content = cachedDraft; ensureSchema(); dirty = true;
+    fillProfileForm(); fillSettingsForm(); renderAll();
+    $("#dirty-badge").hidden = false;
+    setStatus("Restored unsaved local draft. Connect GitHub or Export JSON to publish.");
+  } else {
+    fetch("data/content.json?t=" + Date.now())
+      .then((r) => r.json())
+      .then((j) => { content = j; ensureSchema(); fillProfileForm(); fillSettingsForm(); renderAll(); setStatus("Ready. Loaded data/content.json (schema v2)."); })
+      .catch(() => { content = {}; ensureSchema(); renderAll(); setStatus("Could not load data/content.json — running empty draft."); });
+  }
 })();

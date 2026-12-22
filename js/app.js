@@ -1,7 +1,15 @@
 (() => {
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => Array.from(root.querySelectorAll(s));
-  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const esc = (s) =>
+    String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const safeUrl = (u) => {
+    const s = String(u || "").trim();
+    if (!s) return "";
+    if (/^https?:\/\/|^mailto:/i.test(s)) return s;
+    if (/^(assets|uploads|data)\/[a-zA-Z0-9._\-/%]+$/i.test(s)) return s;
+    return "";
+  };
 
   const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)").matches;
   const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -17,108 +25,63 @@
     mail: `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2.5"/><path d="M2.5 5.5L12 13l9.5-7.5"/></svg>`,
   };
 
-  let state = { data: null, ghRepos: {}, projFilter: "All", certFilter: "All", lbItems: [], lbIdx: 0 };
+  const BP_STAGES = [
+    { tag: "STAGE 01 // DECOMPOSITION", text: "Start with first principles: map the real user workflow, edge cases, hardware limits, and security boundaries before touching implementation." },
+    { tag: "STAGE 02 // ARCHITECTURE", text: "Design clean interfaces, explicit state machines, recovery strategies, and data schemas so components compose reliably under failure." },
+    { tag: "STAGE 03 // IMPLEMENTATION", text: "Write crisp, lean code across Python, C++, JavaScript, and WebGL — prioritizing responsiveness and clear separation of responsibilities." },
+    { tag: "STAGE 04 // VERIFICATION", text: "Never confuse a convincing response with working software. Validate real execution paths, DOM states, file outputs, and responsive viewports." },
+    { tag: "STAGE 05 // SHIPPING", text: "Document honestly, automate updates cleanly, monitor diagnostics, and iterate based on real-world usage rather than assumptions." },
+  ];
 
-  // Split Hero Display letters for staggered 3D drop-in!
+  let state = {
+    data: null,
+    ghRepos: {},
+    projFilter: "All",
+    certFilter: "All",
+    skillFilter: "All",
+    galFilter: "All",
+    selectedSkillId: "",
+    lbItems: [],
+    lbIdx: 0,
+    bookOpen: false,
+    bookSpread: 0,
+    doorsOpen: false,
+  };
+
+  // Split Hero Display letters for crisp scan reveal
   $$("[data-split-chars]").forEach((row, rIdx) => {
     const text = row.getAttribute("data-split-chars") || row.textContent;
     row.innerHTML = text.split("").map((ch, i) =>
-      `<span class="ch" style="--cd:${rIdx * 180 + i * 55}ms">${ch === " " ? "&nbsp;" : esc(ch)}</span>`
+      `<span class="ch" style="--cd:${rIdx * 130 + i * 42}ms">${ch === " " ? "&nbsp;" : esc(ch)}</span>`
     ).join("");
   });
 
-  // 1. Vault-Door Preloader
-  function runPreloader(onDone) {
-    const pre = $("#preloader"), fill = $("#preloader-fill"), pct = $("#preloader-pct");
+  // 1. Sleek Non-blocking Loader Curtain (~540ms)
+  function runLoader(onDone) {
+    const pre = $("#preloader"), arc = $("#loader-arc"), pct = $("#preloader-pct");
     if (!pre || reducedMotion) {
       document.body.classList.remove("is-loading");
       document.body.classList.add("is-ready");
-      if (pre) pre.remove();
+      pre?.remove();
       onDone && onDone();
       return;
     }
-    const t0 = performance.now(), dur = 760;
-    function step(now) {
+    const t0 = performance.now(), dur = 540, circ = 326.7;
+    function frame(now) {
       const k = Math.min(1, (now - t0) / dur);
-      const val = Math.round((1 - Math.pow(1 - k, 3)) * 100);
-      fill.style.width = val + "%";
-      pct.textContent = String(val).padStart(2, "0");
-      if (k < 1) requestAnimationFrame(step);
+      const ease = 1 - Math.pow(1 - k, 3);
+      if (arc) arc.style.strokeDashoffset = String(circ * (1 - ease));
+      if (pct) pct.textContent = String(Math.round(ease * 100)).padStart(2, "0");
+      if (k < 1) requestAnimationFrame(frame);
       else {
         pre.classList.add("is-done");
         document.body.classList.remove("is-loading");
-        setTimeout(() => document.body.classList.add("is-ready"), 160);
-        setTimeout(() => pre.remove(), 960);
+        setTimeout(() => document.body.classList.add("is-ready"), 110);
+        setTimeout(() => pre.remove(), 820);
         onDone && onDone();
       }
     }
-    requestAnimationFrame(step);
-  }
-
-  // 2. Interactive 3D Story Book (Click cover or button + auto-peek on scroll!)
-  let bookOpen = false, bookAutoTriggered = false, bookAutoTimer = null;
-  function setBookOpen(open) {
-    clearTimeout(bookAutoTimer); bookAutoTriggered = true;
-    bookOpen = Boolean(open);
-    const scene = $("#book-scene"), cover = $("#book-cover-wrap"), btn = $("#toggle-book-btn");
-    if (!scene || !btn) return;
-    scene.classList.toggle("is-open", bookOpen);
-    cover.setAttribute("aria-expanded", String(bookOpen));
-    btn.textContent = bookOpen ? "Close Story Book" : "Open Story Book";
-  }
-  $("#book-cover-wrap")?.addEventListener("click", () => setBookOpen(!bookOpen));
-  $("#book-cover-wrap")?.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setBookOpen(!bookOpen); } });
-  $("#toggle-book-btn")?.addEventListener("click", () => setBookOpen(!bookOpen));
-  $$("#book-mobile-tabs .book-tab").forEach((tab) => {
-    tab.addEventListener("click", () => {
-      const pg = tab.getAttribute("data-bpage") || "1";
-      $("#book-scene")?.setAttribute("data-bpage", pg);
-      $$("#book-mobile-tabs .book-tab").forEach((t) => t.classList.toggle("active", t === tab));
-      if (!bookOpen) setBookOpen(true);
-    });
-  });
-
-  // 3. Interactive Double Sliding Doors (Skill Vault!)
-  let doorsOpen = false, doorsAutoTriggered = false, doorsAutoTimer = null;
-  function setDoorsOpen(open) {
-    clearTimeout(doorsAutoTimer); doorsAutoTriggered = true;
-    doorsOpen = Boolean(open);
-    const frame = $("#vault-frame"), btn = $("#toggle-doors-btn");
-    if (!frame || !btn) return;
-    frame.classList.toggle("is-open", doorsOpen);
-    btn.textContent = doorsOpen ? "Lock Doors" : "Unlock Doors";
-  }
-  $("#vault-lock-btn")?.addEventListener("click", () => setDoorsOpen(true));
-  $("#toggle-doors-btn")?.addEventListener("click", () => setDoorsOpen(!doorsOpen));
-
-  // Auto-open Book & Doors gently when scrolled clearly into view (once each, still toggleable anytime!)
-  const stageObs = new IntersectionObserver((entries) => {
-    entries.forEach((e) => {
-      if (!e.isIntersecting) return;
-      if (e.target.id === "book-stage" && !bookAutoTriggered) {
-        bookAutoTriggered = true;
-        bookAutoTimer = setTimeout(() => setBookOpen(true), 420);
-      }
-      if (e.target.id === "vault-frame" && !doorsAutoTriggered) {
-        doorsAutoTriggered = true;
-        doorsAutoTimer = setTimeout(() => setDoorsOpen(true), 380);
-      }
-    });
-  }, { threshold: 0.28 });
-  if ($("#book-stage")) stageObs.observe($("#book-stage"));
-  if ($("#vault-frame")) stageObs.observe($("#vault-frame"));
-
-  // Counter roll-up
-  function animateCounter(el, target) {
-    const end = Number(target) || 0;
-    if (reducedMotion || end === 0) { el.textContent = String(end); return; }
-    const t0 = performance.now(), dur = 760;
-    function tick(now) {
-      const k = Math.min(1, (now - t0) / dur);
-      el.textContent = String(Math.round((1 - Math.pow(1 - k, 3)) * end));
-      if (k < 1) requestAnimationFrame(tick);
-    }
-    requestAnimationFrame(tick);
+    requestAnimationFrame(frame);
   }
 
   function showToast(msg) {
@@ -128,285 +91,623 @@
     showToast._tm = setTimeout(() => t.classList.remove("show"), 2600);
   }
 
-  // Theme
-  document.documentElement.setAttribute("data-theme", localStorage.getItem("sr-theme") || "dark");
-  $("#theme-toggle").addEventListener("click", () => {
+  function animateCounter(el, target) {
+    if (!el) return;
+    const end = Number(target) || 0;
+    if (reducedMotion || end === 0) { el.textContent = String(end); return; }
+    const t0 = performance.now(), dur = 680;
+    function tick(now) {
+      const k = Math.min(1, (now - t0) / dur);
+      el.textContent = String(Math.round((1 - Math.pow(1 - k, 3)) * end));
+      if (k < 1) requestAnimationFrame(tick);
+    }
+    requestAnimationFrame(tick);
+  }
+
+  // Theme Toggle
+  function applyTheme(t) {
+    const mode = t === "light" ? "light" : "dark";
+    document.documentElement.setAttribute("data-theme", mode);
+  }
+  applyTheme(localStorage.getItem("sr-theme") || "dark");
+  $("#theme-toggle")?.addEventListener("click", () => {
     const next = document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-    document.documentElement.setAttribute("data-theme", next);
+    applyTheme(next);
     localStorage.setItem("sr-theme", next);
   });
 
-  // Mobile nav
-  const navLinks = $("#nav-links");
-  $("#mobile-menu-btn").addEventListener("click", () => navLinks.classList.toggle("open"));
-  $$("#nav-links a").forEach((a) => a.addEventListener("click", () => navLinks.classList.remove("open")));
+  // Mobile Architectural Drawer
+  const drawer = $("#mobile-drawer");
+  const openDrawer = () => {
+    if (!drawer) return;
+    drawer.hidden = false; drawer.setAttribute("aria-hidden", "false");
+    $("#mobile-menu-btn")?.setAttribute("aria-expanded", "true");
+    document.body.style.overflow = "hidden";
+  };
+  const closeDrawer = () => {
+    if (!drawer) return;
+    drawer.hidden = true; drawer.setAttribute("aria-hidden", "true");
+    $("#mobile-menu-btn")?.setAttribute("aria-expanded", "false");
+    document.body.style.overflow = "";
+  };
+  $("#mobile-menu-btn")?.addEventListener("click", openDrawer);
+  $("#mobile-drawer-close")?.addEventListener("click", closeDrawer);
+  $$("#mobile-drawer a").forEach((a) => a.addEventListener("click", closeDrawer));
 
-  // Scroll sync: progress bar, sliding nav pill, chapter rail, hero parallax, self-drawing timeline laser
-  const header = $("#site-header"), prog = $("#scroll-progress"), navInd = $("#nav-indicator");
-  const heroPar = $("#hero-parallax"), tlBeam = $("#timeline-beam");
-  const sections = ["work", "credentials", "gallery", "about", "connect"].map((id) => $("#" + id)).filter(Boolean);
-
-  function moveNavIndicator(activeAnchor) {
-    if (!navInd || !activeAnchor || window.innerWidth <= 680) { if (navInd) navInd.style.opacity = "0"; return; }
-    navInd.style.opacity = "1";
-    navInd.style.width = activeAnchor.offsetWidth + "px";
-    navInd.style.transform = `translateX(${activeAnchor.offsetLeft - 4}px)`;
+  // Sliding Filter Bar Helper
+  function renderFilterBar(el, options, current, onPick) {
+    if (!el) return;
+    el.innerHTML = `<span class="filter-indicator" aria-hidden="true"></span>` +
+      options.map((o) => `<button type="button" role="tab" aria-selected="${o === current}" class="filter-btn ${o === current ? "active" : ""}" data-val="${esc(o)}">${esc(o)}</button>`).join("");
+    const ind = $(".filter-indicator", el);
+    const moveTo = (btn) => {
+      if (!ind || !btn) return;
+      ind.style.width = btn.offsetWidth + "px";
+      ind.style.transform = `translateX(${btn.offsetLeft - 4}px)`;
+    };
+    requestAnimationFrame(() => moveTo($(".filter-btn.active", el)));
+    $$(".filter-btn", el).forEach((b) => b.addEventListener("click", () => {
+      $$(".filter-btn", el).forEach((x) => { x.classList.remove("active"); x.setAttribute("aria-selected", "false"); });
+      b.classList.add("active"); b.setAttribute("aria-selected", "true");
+      moveTo(b);
+      onPick(b.getAttribute("data-val"));
+    }));
   }
 
-  function onScroll() {
-    const y = window.scrollY, vh = window.innerHeight;
-    header.classList.toggle("scrolled", y > 24);
-    const max = Math.max(1, document.documentElement.scrollHeight - vh);
-    prog.style.transform = `scaleX(${Math.min(1, y / max)})`;
+  // Reveal Observer (low threshold so tall sections reveal reliably on fast scroll or anchor jumps)
+  const fxObs = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.isIntersecting) { e.target.classList.add("in"); fxObs.unobserve(e.target); }
+    });
+  }, { threshold: 0.04, rootMargin: "0px 0px -24px 0px" });
+  const observeFX = (root = document) => {
+    $$(".fx-reveal:not(.in), .work-panel:not(.in), .cert-card:not(.in), .lab-card:not(.in), .gal-card:not(.in), .blueprint-panel:not(.in)", root)
+      .forEach((el) => fxObs.observe(el));
+  };
 
-    if (heroPar && finePointer && !reducedMotion && y < vh * 1.1) {
-      const k = Math.min(1, y / (vh * 0.92));
-      heroPar.style.transform = `translate3d(0, ${(k * 52).toFixed(1)}px, 0) scale(${(1 - k * 0.05).toFixed(4)})`;
-      heroPar.style.opacity = String((1 - k * 0.72).toFixed(3));
+  // Engineering Blueprint Stage Switcher
+  $$("#bp-stages .bp-node").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      const idx = Number(btn.getAttribute("data-bp") || 0);
+      const st = BP_STAGES[idx] || BP_STAGES[0];
+      $$("#bp-stages .bp-node").forEach((b) => {
+        const on = b === btn;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-selected", String(on));
+      });
+      $("#bp-detail-tag").textContent = st.tag;
+      $("#bp-detail-text").textContent = st.text;
+    });
+  });
+
+  // Scroll Sync: Progress, Sliding Nav Pill, Vertical Chapter Arrow, Timeline Beam
+  function updateScrollSync() {
+    const y = window.scrollY, vh = window.innerHeight;
+    const max = Math.max(1, document.documentElement.scrollHeight - vh);
+    const pct = Math.min(1, Math.max(0, y / max));
+
+    $("#site-header")?.classList.toggle("scrolled", y > 24);
+    if ($("#scroll-progress")) $("#scroll-progress").style.transform = `scaleX(${pct.toFixed(4)})`;
+    if ($("#rail-pct")) $("#rail-pct").textContent = `${String(Math.round(pct * 100)).padStart(2, "0")}%`;
+
+    const railArrow = $("#rail-arrow"), railTrack = $(".rail-arrow-track");
+    if (railArrow && railTrack) {
+      const travel = Math.max(0, railTrack.clientHeight - 16);
+      railArrow.style.transform = `translateY(${(pct * travel).toFixed(1)}px)`;
     }
 
-    let activeId = "top";
-    for (const sec of sections) if (y + vh * 0.34 >= sec.offsetTop) activeId = sec.id;
+    const sectionNodes = $$(".section-node").filter((s) => !s.hidden);
+    let activeSec = sectionNodes[0];
+    for (const s of sectionNodes) if (y + vh * 0.36 >= s.offsetTop) activeSec = s;
+    const activeId = activeSec?.id || "hero";
+    if ($("#nav-chapter-readout") && activeSec) {
+      $("#nav-chapter-readout").textContent = activeSec.getAttribute("data-label") || "01 // HOME";
+    }
+
     let activeLink = null;
-    $$("#nav-links a").forEach((a) => {
+    $$("#nav-links a[data-nav]").forEach((a) => {
       const isAct = a.getAttribute("data-nav") === activeId;
       a.classList.toggle("active", isAct);
       if (isAct) activeLink = a;
     });
-    moveNavIndicator(activeLink);
+    const navInd = $("#nav-indicator");
+    if (navInd) {
+      if (activeLink && window.innerWidth > 1024) {
+        navInd.style.opacity = "1";
+        navInd.style.width = activeLink.offsetWidth + "px";
+        navInd.style.transform = `translateX(${activeLink.offsetLeft - 4}px)`;
+      } else {
+        navInd.style.opacity = "0";
+      }
+    }
     $$("#chapter-rail a").forEach((c) => c.classList.toggle("active", c.getAttribute("data-ch") === activeId));
 
-    const tlList = $("#timeline-list");
+    // Force-reveal any block already scrolled past or inside viewport (anchor jumps!)
+    $$(".fx-reveal:not(.in), .work-panel:not(.in), .cert-card:not(.in), .lab-card:not(.in), .gal-card:not(.in), .blueprint-panel:not(.in)").forEach((el) => {
+      const r = el.getBoundingClientRect();
+      if (r.top < vh * 0.96 && r.bottom > 0) el.classList.add("in");
+    });
+
+    // Glowing Circuit Timeline
+    const tlList = $("#timeline-list"), tlBeam = $("#timeline-beam"), tlHead = $("#timeline-head");
     if (tlList && tlBeam) {
       const rect = tlList.getBoundingClientRect();
-      const reached = Math.max(0, Math.min(rect.height, vh * 0.76 - rect.top));
-      tlBeam.style.transform = `scaleY(${(rect.height > 0 ? reached / rect.height : 0).toFixed(3)})`;
-      $$("li", tlList).forEach((li) => li.classList.toggle("lit", li.getBoundingClientRect().top < vh * 0.8));
+      const reached = Math.max(0, Math.min(rect.height, vh * 0.72 - rect.top));
+      const frac = rect.height > 0 ? reached / rect.height : 0;
+      tlBeam.style.transform = `scaleY(${frac.toFixed(3)})`;
+      if (tlHead) tlHead.style.transform = `translate(-50%, ${Math.max(0, reached - 10).toFixed(1)}px)`;
+      $$("li", tlList).forEach((li) => li.classList.toggle("lit", li.getBoundingClientRect().top < vh * 0.78));
     }
   }
-  window.addEventListener("scroll", onScroll, { passive: true });
-  window.addEventListener("resize", onScroll);
+  window.addEventListener("scroll", updateScrollSync, { passive: true });
+  window.addEventListener("resize", () => { updateScrollSync(); drawSkillLinks(); });
 
-  // Per-section reveal observer
-  const fxObs = new IntersectionObserver((entries) => {
-    entries.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("in"); fxObs.unobserve(e.target); } });
-  }, { threshold: 0.14 });
-  const observeFX = (root = document) => {
-    $$(".fx-split:not(.in), .proj-card:not(.in), .cert-card:not(.in), .gal-card:not(.in), .fx-scale-up:not(.in)", root).forEach((el) => fxObs.observe(el));
-  };
-
-  // Click spark bursts
-  document.addEventListener("click", (e) => {
-    if (!e.target.closest(".spark-btn") || reducedMotion) return;
-    for (let i = 0; i < 8; i++) {
-      const dot = document.createElement("span"); dot.className = "spark-dot";
-      const ang = (Math.PI * 2 * i) / 8 + (Math.random() - 0.5) * 0.35;
-      const dist = 36 + Math.random() * 28;
-      dot.style.left = e.clientX + "px"; dot.style.top = e.clientY + "px";
-      dot.style.setProperty("--sx", `${Math.cos(ang) * dist}px`);
-      dot.style.setProperty("--sy", `${Math.sin(ang) * dist}px`);
-      if (i % 2 === 1) dot.style.background = "#34d399";
-      document.body.appendChild(dot);
-      setTimeout(() => dot.remove(), 600);
-    }
-  });
-
-  // Desktop physics: Elastic Velocity Cursor + Multi-Plane Portrait + Magnetic CTAs + Ripple Origin + Hero Canvas
-  if (finePointer && !reducedMotion) {
+  // Desktop Vector Cursor, Magnetic Elements & Topology Schematic Canvas
+  function initDesktopPhysics() {
+    if (!finePointer || reducedMotion) return;
     document.body.classList.add("has-cursor");
     const dot = $("#cursor-dot"), ring = $("#cursor-ring"), lbl = $("#cursor-label");
-    let tx = -120, ty = -120, rx = -120, ry = -120;
+    let tx = -120, ty = -120, rx = -120, ry = -120, lastAng = 0;
+
     window.addEventListener("mousemove", (e) => {
       tx = e.clientX; ty = e.clientY;
       dot.style.transform = `translate(${tx}px, ${ty}px)`;
 
-      const spot = e.target.closest(".spotlight");
-      if (spot) {
-        const r = spot.getBoundingClientRect();
-        spot.style.setProperty("--mx", `${e.clientX - r.left}px`);
-        spot.style.setProperty("--my", `${e.clientY - r.top}px`);
-      }
-      const soc = e.target.closest(".social-tile");
-      if (soc) {
-        const r = soc.getBoundingClientRect();
-        soc.style.setProperty("--rx", `${e.clientX - r.left}px`);
-        soc.style.setProperty("--ry", `${e.clientY - r.top}px`);
-      }
       const inter = e.target.closest("a, button, [data-cursor]");
       const cText = inter?.getAttribute("data-cursor") || "";
       if (cText) { lbl.textContent = cText; ring.classList.add("is-label"); ring.classList.remove("is-hover"); }
       else if (inter) { ring.classList.add("is-hover"); ring.classList.remove("is-label"); }
       else { ring.classList.remove("is-hover", "is-label"); }
 
-      const stage = $("#depth-stage");
-      if (stage) {
-        const dc = $(".depth-card", stage), sr = stage.getBoundingClientRect();
-        if (sr.bottom > 0 && sr.top < window.innerHeight) {
-          const px = Math.max(-1, Math.min(1, (e.clientX - (sr.left + sr.width / 2)) / 360));
-          const py = Math.max(-1, Math.min(1, (e.clientY - (sr.top + sr.height / 2)) / 360));
-          dc.style.transform = `rotateY(${(px * 10).toFixed(2)}deg) rotateX(${(-py * 9).toFixed(2)}deg)`;
-        }
-      }
       const mag = e.target.closest(".magnetic");
       if (mag) {
         const r = mag.getBoundingClientRect();
-        mag.style.transform = `translate(${(((e.clientX - r.left) / r.width - 0.5) * 14).toFixed(1)}px, ${(((e.clientY - r.top) / r.height - 0.5) * 11).toFixed(1)}px)`;
+        mag.style.transform = `translate(${(((e.clientX - r.left) / r.width - 0.5) * 12).toFixed(1)}px, ${(((e.clientY - r.top) / r.height - 0.5) * 9).toFixed(1)}px)`;
+      }
+
+      const stage = $("#schematic-stage");
+      if (stage) {
+        const frame = $(".schematic-frame", stage), r = stage.getBoundingClientRect();
+        if (r.bottom > 0 && r.top < window.innerHeight) {
+          const px = Math.max(-1, Math.min(1, (e.clientX - (r.left + r.width / 2)) / 380));
+          const py = Math.max(-1, Math.min(1, (e.clientY - (r.top + r.height / 2)) / 380));
+          frame.style.transform = `rotateY(${(px * 6).toFixed(2)}deg) rotateX(${(-py * 5).toFixed(2)}deg)`;
+          frame.style.setProperty("--sx", `${((e.clientX - r.left) / r.width * 100).toFixed(1)}%`);
+          frame.style.setProperty("--sy", `${((e.clientY - r.top) / r.height * 100).toFixed(1)}%`);
+        }
       }
     }, { passive: true });
+
     document.addEventListener("mouseout", (e) => {
       const mag = e.target.closest?.(".magnetic");
       if (mag && !mag.contains(e.relatedTarget)) mag.style.transform = "";
     });
-    (function cursorTick() {
+
+    (function cursorLoop() {
       const dx = tx - rx, dy = ty - ry;
-      rx += dx * 0.16; ry += dy * 0.16;
-      const spd = Math.min(0.28, Math.hypot(dx, dy) * 0.008);
-      const ang = Math.atan2(dy, dx);
-      ring.style.transform = `translate(${rx.toFixed(1)}px, ${ry.toFixed(1)}px) rotate(${ang.toFixed(2)}rad) scale(${(1 + spd).toFixed(3)}, ${(1 - spd * 0.55).toFixed(3)})`;
-      requestAnimationFrame(cursorTick);
+      rx += dx * 0.17; ry += dy * 0.17;
+      if (Math.hypot(dx, dy) > 1.2) lastAng = Math.atan2(dy, dx);
+      const isLbl = ring.classList.contains("is-label");
+      ring.style.transform = isLbl
+        ? `translate(${rx.toFixed(1)}px, ${ry.toFixed(1)}px)`
+        : `translate(${rx.toFixed(1)}px, ${ry.toFixed(1)}px) rotate(${lastAng.toFixed(2)}rad)`;
+      requestAnimationFrame(cursorLoop);
     })();
-    initHeroCanvas();
   }
 
-  function initHeroCanvas() {
-    const canvas = $("#hero-canvas"); if (!canvas) return;
-    const ctx = canvas.getContext("2d");
+  // Interactive Hero Engineering Topology Graph (lightweight 2D Canvas, real projects & technologies!)
+  function initTopologyCanvas() {
+    const cv = $("#topology-canvas");
+    if (!cv || window.innerWidth <= 620) return;
+    const ctx = cv.getContext("2d");
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
-    let w = 0, h = 0, pts = [], ripples = [], mx = -999, my = -999, active = true;
+    let w = 0, h = 0, mx = 0.5, my = 0.5, t = 0, running = true;
+
+    const nodes = [
+      { id: "core", label: "SHIVAM.CORE", sub: "AI & SYSTEMS", x: 0.5, y: 0.5, r: 26, c: "#22d3ee", hub: true },
+      { id: "xovix", label: "XOVIX", sub: "AI AGENT", x: 0.2, y: 0.22, r: 17, c: "#3b82f6" },
+      { id: "kernel", label: "KERNEL CORE", sub: "SECURITY", x: 0.8, y: 0.22, r: 17, c: "#8b5cf6" },
+      { id: "nasa", label: "NASA JUKEBOX", sub: "WEBGL/AUDIO", x: 0.19, y: 0.78, r: 17, c: "#34d399" },
+      { id: "stack", label: "PY · C++ · JS", sub: "FOUNDATION", x: 0.81, y: 0.78, r: 17, c: "#f59e0b" },
+      { id: "rt", label: "WEBRTC", sub: "REALTIME", x: 0.5, y: 0.14, r: 12, c: "#22d3ee" },
+      { id: "uia", label: "OS AUTOMATION", sub: "CONTROL", x: 0.5, y: 0.87, r: 12, c: "#8b5cf6" },
+    ];
+    const edges = [
+      [0, 1], [0, 2], [0, 3], [0, 4], [0, 5], [0, 6], [1, 5], [1, 6], [2, 4], [3, 4],
+    ];
+    const pulses = edges.map((e, i) => ({ edge: e, u: (i * 0.19) % 1, spd: 0.004 + (i % 3) * 0.0018 }));
+
     function resize() {
-      w = canvas.clientWidth; h = canvas.clientHeight;
-      canvas.width = Math.floor(w * dpr); canvas.height = Math.floor(h * dpr);
+      w = cv.clientWidth; h = cv.clientHeight;
+      if (!w || !h) return;
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const count = Math.min(58, Math.max(26, Math.floor((w * h) / 22000)));
-      pts = Array.from({ length: count }, () => ({ x: Math.random() * w, y: Math.random() * h, vx: (Math.random() - 0.5) * 0.36, vy: (Math.random() - 0.5) * 0.36 }));
     }
-    resize(); window.addEventListener("resize", resize);
-    const heroEl = $("#hero-section");
-    heroEl.addEventListener("mousemove", (e) => { const r = canvas.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; }, { passive: true });
-    heroEl.addEventListener("mouseleave", () => { mx = -999; my = -999; });
-    heroEl.addEventListener("click", (e) => {
-      if (e.target.closest("a, button")) return;
-      const r = canvas.getBoundingClientRect();
-      ripples.push({ x: e.clientX - r.left, y: e.clientY - r.top, r: 0, alpha: 0.72 });
+    resize();
+    window.addEventListener("resize", resize);
+    cv.addEventListener("mousemove", (e) => {
+      const r = cv.getBoundingClientRect();
+      mx = (e.clientX - r.left) / Math.max(1, r.width);
+      my = (e.clientY - r.top) / Math.max(1, r.height);
+    }, { passive: true });
+    document.addEventListener("visibilitychange", () => { running = !document.hidden; });
+
+    function drawArrowOnBezier(x0, y0, cx, cy, x1, y1, u, color) {
+      const iu = 1 - u;
+      const px = iu * iu * x0 + 2 * iu * u * cx + u * u * x1;
+      const py = iu * iu * y0 + 2 * iu * u * cy + u * u * y1;
+      const tx = 2 * iu * (cx - x0) + 2 * u * (x1 - cx);
+      const ty = 2 * iu * (cy - y0) + 2 * u * (y1 - cy);
+      const ang = Math.atan2(ty, tx);
+      ctx.save();
+      ctx.translate(px, py);
+      ctx.rotate(ang);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-6, -3.5); ctx.lineTo(2, 0); ctx.lineTo(-6, 3.5);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function loop() {
+      requestAnimationFrame(loop);
+      if (!running || !w || !h) return;
+      t += reducedMotion ? 0 : 0.012;
+      ctx.clearRect(0, 0, w, h);
+
+      const light = document.documentElement.getAttribute("data-theme") === "light";
+      const ox = (mx - 0.5) * 14, oy = (my - 0.5) * 10;
+
+      // Subtle concentric radar rings
+      const gx = w * 0.5 + ox * 0.3, gy = h * 0.5 + oy * 0.3;
+      ctx.strokeStyle = light ? "rgba(15,23,42,0.08)" : "rgba(148,179,224,0.09)";
+      ctx.lineWidth = 1;
+      for (const rad of [62, 114, 162]) {
+        ctx.beginPath(); ctx.setLineDash([4, 6]); ctx.arc(gx, gy, rad, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      const pos = nodes.map((n, i) => ({
+        x: n.x * w + ox * (n.hub ? 0.45 : 0.9) + Math.sin(t + i * 1.3) * 3.5,
+        y: n.y * h + oy * (n.hub ? 0.45 : 0.9) + Math.cos(t * 0.9 + i) * 3.5,
+      }));
+
+      // Draw curved edges & traveling arrow pulses
+      edges.forEach(([a, b], idx) => {
+        const pa = pos[a], pb = pos[b];
+        const cx = (pa.x + pb.x) * 0.5 + (idx % 2 === 0 ? 18 : -18);
+        const cy = (pa.y + pb.y) * 0.5 + (idx % 2 === 0 ? -14 : 14);
+        ctx.strokeStyle = light ? "rgba(29,78,216,0.22)" : "rgba(148,179,224,0.22)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.moveTo(pa.x, pa.y); ctx.quadraticCurveTo(cx, cy, pb.x, pb.y); ctx.stroke();
+        const pl = pulses[idx];
+        pl.u = (pl.u + pl.spd) % 1;
+        drawArrowOnBezier(pa.x, pa.y, cx, cy, pb.x, pb.y, pl.u, nodes[b].c);
+      });
+
+      // Draw nodes
+      nodes.forEach((n, i) => {
+        const p = pos[i];
+        ctx.fillStyle = light ? "#ffffff" : "#0b1324";
+        ctx.strokeStyle = n.c;
+        ctx.lineWidth = n.hub ? 2.2 : 1.5;
+        ctx.beginPath(); ctx.arc(p.x, p.y, n.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.fillStyle = n.c;
+        ctx.globalAlpha = 0.22;
+        ctx.beginPath(); ctx.arc(p.x, p.y, n.r + 6 + Math.sin(t * 2 + i) * 2, 0, Math.PI * 2); ctx.fill();
+        ctx.globalAlpha = 1;
+
+        ctx.fillStyle = light ? "#0b1220" : "#eef2ff";
+        ctx.font = n.hub ? "700 10px 'JetBrains Mono', monospace" : "600 9px 'JetBrains Mono', monospace";
+        ctx.textAlign = "center";
+        ctx.fillText(n.label, p.x, p.y + n.r + 14);
+      });
+    }
+    loop();
+  }
+
+  // Normalize Skills from schema v2 OR legacy profile.stack
+  function getSkillsList(data) {
+    if (Array.isArray(data.skills) && data.skills.length) return data.skills;
+    const out = [];
+    (data.profile?.stack || []).forEach((g) => {
+      (g.items || []).forEach((name, idx) => {
+        out.push({ id: `sk-${g.group}-${idx}`, name, category: g.group, description: `Used inside Shivam's ${g.group} stack.`, featured: idx < 2 });
+      });
     });
-    document.addEventListener("visibilitychange", () => { active = !document.hidden; });
-    (function frame() {
-      if (active) {
-        ctx.clearRect(0, 0, w, h);
-        const light = document.documentElement.getAttribute("data-theme") === "light";
-        const base = light ? "15,23,42" : "148,163,184", acc = light ? "2,132,199" : "56,189,248";
-        for (let i = ripples.length - 1; i >= 0; i--) {
-          const rp = ripples[i]; rp.r += 5.4; rp.alpha *= 0.94;
-          ctx.strokeStyle = `rgba(${acc},${rp.alpha.toFixed(3)})`; ctx.lineWidth = 1.5;
-          ctx.beginPath(); ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2); ctx.stroke();
-          if (rp.alpha < 0.02) ripples.splice(i, 1);
-        }
-        for (let i = 0; i < pts.length; i++) {
-          const p = pts[i], dmx = p.x - mx, dmy = p.y - my, dm = Math.hypot(dmx, dmy);
-          if (dm < 125 && dm > 1) { const f = ((125 - dm) / 125) * 0.7; p.x += (dmx / dm) * f; p.y += (dmy / dm) * f; }
-          p.x += p.vx; p.y += p.vy;
-          if (p.x < 0 || p.x > w) p.vx *= -1;
-          if (p.y < 0 || p.y > h) p.vy *= -1;
-          ctx.fillStyle = dm < 170 ? `rgba(${acc},0.82)` : `rgba(${base},0.3)`;
-          ctx.beginPath(); ctx.arc(p.x, p.y, dm < 170 ? 2.5 : 1.5, 0, Math.PI * 2); ctx.fill();
-          for (let j = i + 1; j < pts.length; j++) {
-            const q = pts[j], d = Math.hypot(p.x - q.x, p.y - q.y);
-            if (d < 138) {
-              ctx.strokeStyle = `rgba(${dm < 170 ? acc : base},${(1 - d / 138) * (dm < 170 ? 0.36 : 0.11)})`;
-              ctx.lineWidth = 0.85; ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(q.x, q.y); ctx.stroke();
-            }
+    return out;
+  }
+
+  // Normalize Book Pages
+  function getBookPages(data) {
+    if (Array.isArray(data.bookPages) && data.bookPages.length >= 2) return data.bookPages;
+    const p = data.profile || {};
+    return [
+      { label: "PAGE 01 // ABOUT", title: "Who I", accent: "Am.", body: p.about || [], sign: `— ${p.name || "Shivam Raj"}` },
+      { label: "PAGE 02 // MANIFESTO", title: "How I", accent: "Build.", bullets: p.manifesto || ["Ship working systems over slide decks.", "Verify live, kill fake fallbacks."], stamp: "code(); verify(); ship();" },
+    ];
+  }
+
+  function renderBookPageHtml(pg, idx) {
+    if (!pg) return "";
+    const num = String(idx + 1).padStart(2, "0");
+    const bodyHtml = Array.isArray(pg.body) && pg.body.length
+      ? pg.body.map((b) => `<p>${esc(b)}</p>`).join("") : "";
+    const bulletsHtml = Array.isArray(pg.bullets) && pg.bullets.length
+      ? `<ul class="page-bullets">${pg.bullets.map((b, i) => `<li><b>${String(i + 1).padStart(2, "0")}.</b><span>${esc(b)}</span></li>`).join("")}</ul>` : "";
+    return `
+      <div class="page-head"><span>${esc(pg.label || `PAGE ${num}`)}</span><span class="page-num">${num}</span></div>
+      <h3>${esc(pg.title || "")} <em>${esc(pg.accent || "")}</em></h3>
+      ${bodyHtml}
+      ${bulletsHtml}
+      ${pg.stamp ? `<div class="code-stamp"><code>${esc(pg.stamp)}</code></div>` : ""}
+      ${pg.sign ? `<span class="page-sign">${esc(pg.sign)}</span>` : ""}
+    `;
+  }
+
+  function updateBookUI() {
+    const pages = getBookPages(state.data || {});
+    const totalSpreads = Math.max(1, Math.ceil(pages.length / 2));
+    state.bookSpread = Math.max(0, Math.min(totalSpreads - 1, state.bookSpread));
+    const leftIdx = state.bookSpread * 2;
+    const rightIdx = leftIdx + 1;
+    if ($("#book-left-page")) $("#book-left-page").innerHTML = renderBookPageHtml(pages[leftIdx], leftIdx);
+    if ($("#book-right-page")) $("#book-right-page").innerHTML = renderBookPageHtml(pages[rightIdx] || pages[leftIdx], rightIdx < pages.length ? rightIdx : leftIdx);
+    $("#book-scene")?.classList.toggle("is-open", state.bookOpen);
+    $("#book-cover-wrap")?.setAttribute("aria-expanded", String(state.bookOpen));
+    const btnSpan = $("#toggle-book-btn span");
+    if (btnSpan) btnSpan.textContent = state.bookOpen ? "Close Book" : "Open Book";
+    if ($("#book-page-indicator")) {
+      $("#book-page-indicator").textContent = state.bookOpen
+        ? `PAGES ${String(leftIdx + 1).padStart(2, "0")}–${String(Math.min(pages.length, rightIdx + 1)).padStart(2, "0")} / ${String(pages.length).padStart(2, "0")}`
+        : `COVER // ${String(pages.length).padStart(2, "0")} PAGES`;
+    }
+    const mob = $("#book-mobile-reader");
+    if (mob) {
+      mob.innerHTML = pages.map((pg, i) => `<article class="book-mobile-card">${renderBookPageHtml(pg, i)}</article>`).join("");
+    }
+  }
+
+  $("#book-cover-wrap")?.addEventListener("click", () => { state.bookOpen = !state.bookOpen; updateBookUI(); });
+  $("#book-cover-wrap")?.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") { e.preventDefault(); state.bookOpen = !state.bookOpen; updateBookUI(); }
+  });
+  $("#toggle-book-btn")?.addEventListener("click", () => { state.bookOpen = !state.bookOpen; updateBookUI(); });
+  $("#book-next-btn")?.addEventListener("click", () => {
+    const pages = getBookPages(state.data || {});
+    const total = Math.max(1, Math.ceil(pages.length / 2));
+    if (!state.bookOpen) { state.bookOpen = true; state.bookSpread = 0; }
+    else state.bookSpread = (state.bookSpread + 1) % total;
+    updateBookUI();
+  });
+  $("#book-prev-btn")?.addEventListener("click", () => {
+    const pages = getBookPages(state.data || {});
+    const total = Math.max(1, Math.ceil(pages.length / 2));
+    if (!state.bookOpen) { state.bookOpen = true; state.bookSpread = total - 1; }
+    else if (state.bookSpread === 0) state.bookOpen = false;
+    else state.bookSpread -= 1;
+    updateBookUI();
+  });
+
+  // Blast-Door Skill Vault Toggle
+  function setDoorsOpen(open) {
+    state.doorsOpen = Boolean(open);
+    $("#vault-frame")?.classList.toggle("is-open", state.doorsOpen);
+    const btnSpan = $("#toggle-doors-btn span");
+    if (btnSpan) btnSpan.textContent = state.doorsOpen ? "Lock Vault" : "Unlock Vault";
+    if (state.doorsOpen) setTimeout(drawSkillLinks, 360);
+  }
+  $("#vault-lock-btn")?.addEventListener("click", () => setDoorsOpen(true));
+  $("#toggle-doors-btn")?.addEventListener("click", () => setDoorsOpen(!state.doorsOpen));
+
+  // Auto-open Skill Vault gently once scrolled into view (still manually lockable!)
+  let vaultAutoDone = false;
+  const vaultObs = new IntersectionObserver((entries) => {
+    entries.forEach((e) => {
+      if (e.isIntersecting && !vaultAutoDone) {
+        vaultAutoDone = true;
+        setTimeout(() => setDoorsOpen(true), 420);
+      }
+    });
+  }, { threshold: 0.28 });
+  if ($("#vault-frame")) vaultObs.observe($("#vault-frame"));
+
+  // Skill Constellation Map + SVG Dynamic Lines
+  function drawSkillLinks() {
+    const svg = $("#skill-links-svg"), grid = $("#skill-nodes-grid");
+    if (!svg || !grid || !state.doorsOpen) return;
+    const gr = grid.getBoundingClientRect();
+    if (!gr.width || !gr.height) return;
+    svg.setAttribute("viewBox", `0 0 ${Math.round(gr.width)} ${Math.round(gr.height)}`);
+    const nodes = $$(".skill-node", grid);
+    const activeCat = nodes.find((n) => n.getAttribute("data-skill-id") === state.selectedSkillId)?.getAttribute("data-cat") || "";
+    const pts = nodes.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left - gr.left + r.width / 2, y: r.top - gr.top + r.height / 2, cat: el.getAttribute("data-cat") };
+    });
+    const lines = [];
+    for (let i = 0; i < pts.length; i++) {
+      for (let j = i + 1; j < pts.length; j++) {
+        if (pts[i].cat === pts[j].cat) {
+          const dist = Math.hypot(pts[i].x - pts[j].x, pts[i].y - pts[j].y);
+          if (dist < 240) {
+            const hi = activeCat && pts[i].cat === activeCat;
+            lines.push(`<line x1="${pts[i].x.toFixed(1)}" y1="${pts[i].y.toFixed(1)}" x2="${pts[j].x.toFixed(1)}" y2="${pts[j].y.toFixed(1)}" stroke="${hi ? "#22d3ee" : "rgba(148,179,224,0.22)"}" stroke-width="${hi ? 1.4 : 0.9}" />`);
           }
         }
       }
-      requestAnimationFrame(frame);
-    })();
+    }
+    svg.innerHTML = lines.join("");
   }
 
-  function renderFilterBar(el, options, current, onPick) {
-    el.innerHTML = `<span class="filter-indicator" aria-hidden="true"></span>` +
-      options.map((o) => `<button type="button" class="filter-btn ${o === current ? "active" : ""}" data-val="${esc(o)}">${esc(o)}</button>`).join("");
-    const ind = $(".filter-indicator", el);
-    const moveTo = (btn) => { if (!ind || !btn) return; ind.style.width = btn.offsetWidth + "px"; ind.style.transform = `translateX(${btn.offsetLeft - 4}px)`; };
-    requestAnimationFrame(() => moveTo($(".filter-btn.active", el)));
-    $$(".filter-btn", el).forEach((b) => b.addEventListener("click", () => {
-      $$(".filter-btn", el).forEach((x) => x.classList.remove("active"));
-      b.classList.add("active"); moveTo(b);
-      setTimeout(() => onPick(b.getAttribute("data-val")), 140);
+  function renderSkills(keepBar = false) {
+    const all = getSkillsList(state.data || {});
+    const cats = ["All", ...new Set(all.map((s) => s.category).filter(Boolean))];
+    if (!keepBar) {
+      renderFilterBar($("#skill-filters"), cats, state.skillFilter, (v) => { state.skillFilter = v; renderSkills(true); });
+    }
+    const list = state.skillFilter === "All" ? all : all.filter((s) => s.category === state.skillFilter);
+    $("#skill-count-tag").textContent = `${list.length} TECHNOLOGIES`;
+    if (!state.selectedSkillId && list[0]) state.selectedSkillId = list[0].id;
+    const grid = $("#skill-nodes-grid");
+    grid.innerHTML = list.map((s) => `
+      <button type="button" class="skill-node ${s.featured ? "is-featured" : ""} ${s.id === state.selectedSkillId ? "active" : ""}" data-skill-id="${esc(s.id)}" data-cat="${esc(s.category)}">
+        <i></i><span>${esc(s.name)}</span>
+      </button>`).join("");
+
+    const showSkill = (sk) => {
+      if (!sk) return;
+      $("#si-category").textContent = sk.category.toUpperCase();
+      $("#si-name").textContent = sk.name;
+      $("#si-desc").textContent = sk.description || `Core technology in ${sk.category}.`;
+      const rel = (state.data.projects || []).filter((p) =>
+        (p.stack || []).some((t) => t.toLowerCase().includes(sk.name.toLowerCase().split(" ")[0]))
+      );
+      $("#si-related").innerHTML = rel.length
+        ? rel.map((p) => `<a class="mono-tag" href="project.html?id=${encodeURIComponent(p.id)}">${esc(p.title)} ↗</a>`).join("")
+        : `<span class="mono-micro">No direct project tag yet</span>`;
+    };
+    showSkill(list.find((x) => x.id === state.selectedSkillId) || list[0]);
+
+    $$(".skill-node", grid).forEach((btn) => btn.addEventListener("click", () => {
+      const id = btn.getAttribute("data-skill-id");
+      state.selectedSkillId = id;
+      $$(".skill-node", grid).forEach((x) => x.classList.toggle("active", x === btn));
+      showSkill(all.find((x) => x.id === id));
+      drawSkillLinks();
     }));
+    requestAnimationFrame(drawSkillLinks);
+  }
+
+  function applySettingsAndOrder(data) {
+    const s = data.settings || {};
+    if (s.heroKicker) $("#hero-kicker").textContent = s.heroKicker;
+    if (s.heroHeadlineTop) $("#hero-hl-top").textContent = s.heroHeadlineTop;
+    if (s.heroHeadlineBottom) $("#hero-hl-bottom").textContent = s.heroHeadlineBottom;
+    if (s.labHeading) $("#lab-heading").textContent = s.labHeading;
+    if (s.connectHeading) $("#connect-heading").textContent = s.connectHeading;
+    if (s.connectAccent) $("#connect-accent").textContent = s.connectAccent;
+    if (s.footerNote) $("#footer-note").textContent = s.footerNote;
+
+    const root = $("#sections-root");
+    const order = Array.isArray(s.sectionOrder) ? s.sectionOrder : [];
+    const vis = s.visibleSections || {};
+    if (root && order.length) {
+      order.forEach((key) => {
+        const el = $(`[data-section="${key}"]`, root);
+        if (el) root.appendChild(el);
+      });
+    }
+    $$("[data-section]", root || document).forEach((el) => {
+      const k = el.getAttribute("data-section");
+      if (k in vis && vis[k] === false) el.hidden = true;
+    });
   }
 
   function renderProfile(p) {
-    $("#hero-tagline").textContent = p.tagline;
-    $("#hero-college").textContent = p.college;
-    $("#hero-degree").textContent = p.degree;
-    $("#hero-availability").textContent = p.availability;
-    $("#hero-gh-handle").textContent = `@${p.githubUsername}`;
-    $("#hero-avatar").src = p.avatar || "assets/avatar-placeholder.svg";
-    $("#footer-year").textContent = String(new Date().getFullYear());
+    $("#hero-tagline").textContent = p.tagline || "";
+    $("#hero-college").textContent = p.college || "";
+    $("#hero-availability").textContent = p.availability || "Open to collaborate";
+    $("#hero-gh-handle").textContent = `@${p.githubUsername || "byshivamraj"}`;
+    $("#hero-gh-link").href = `https://github.com/${encodeURIComponent(p.githubUsername || "byshivamraj")}`;
+    $("#hero-avatar").src = safeUrl(p.avatar) || "assets/avatar-placeholder.svg";
+    $("#about-degree").textContent = p.degree || "";
+    $("#about-college").textContent = p.college || "";
+    $("#about-location").textContent = p.location || "";
+    $("#about-copy-side").innerHTML = (p.about || []).map((x) => `<p>${esc(x)}</p>`).join("");
+    $("#mailto-btn").href = `mailto:${encodeURIComponent(p.email || "")}`;
     $("#copy-email-btn").addEventListener("click", () => {
-      navigator.clipboard?.writeText(p.email).then(() => showToast("Email copied to clipboard.")).catch(() => { window.location.href = `mailto:${p.email}`; });
+      navigator.clipboard?.writeText(p.email || "")
+        .then(() => { $("#copy-email-label").textContent = "Email Copied ✓"; showToast("Email copied to clipboard."); setTimeout(() => { $("#copy-email-label").textContent = "Copy Email Address"; }, 2200); })
+        .catch(() => { window.location.href = `mailto:${p.email}`; });
     });
 
-    const aboutHtml = p.about.map((x) => `<p>${esc(x)}</p>`).join("");
-    $("#book-about-copy").innerHTML = aboutHtml;
-    const aboutMob = $("#book-about-copy-mobile");
-    if (aboutMob) aboutMob.innerHTML = aboutHtml;
-    $("#stack-grid").innerHTML = p.stack.map((g) => `<div class="stack-group"><h4>${esc(g.group)}</h4><div class="chips">${g.items.map((i) => `<span class="chip">${esc(i)}</span>`).join("")}</div></div>`).join("");
-    $("#timeline-list").innerHTML = p.timeline.map((t) => `<li><div class="tl-period">${esc(t.period)}</div><div class="tl-title">${esc(t.title)}</div><div class="tl-detail">${esc(t.detail)}</div></li>`).join("");
-    $("#socials-grid").innerHTML = p.socials.map((s) => `
-      <a class="social-tile" href="${esc(s.url)}" ${s.url.startsWith("http") ? 'target="_blank" rel="noopener"' : ""} data-cursor="OPEN">
-        <span class="social-ico">${ICONS[s.icon] || ICONS.github}</span>
-        <span class="social-meta"><strong>${esc(s.label)}</strong><span>${esc(s.handle)}</span></span>
-      </a>`).join("");
+    $("#timeline-list").innerHTML = (p.timeline || []).map((t) => `
+      <li>
+        <div class="tl-period">${esc(t.period || t.date || "")}</div>
+        <div class="tl-title">${esc(t.title)}</div>
+        <div class="tl-detail">${esc(t.detail)}</div>
+        ${t.linkedProjectId ? `<a class="tl-link" href="project.html?id=${encodeURIComponent(t.linkedProjectId)}">Inspect Case Study →</a>` : ""}
+      </li>`).join("");
+
+    $("#socials-grid").innerHTML = (p.socials || []).map((s) => {
+      const u = safeUrl(s.url);
+      return `
+        <a class="social-tile" href="${esc(u)}" ${u.startsWith("http") ? 'target="_blank" rel="noopener"' : ""} data-cursor="OPEN">
+          <span class="social-ico">${ICONS[s.icon] || ICONS.github}</span>
+          <span class="social-meta"><strong>${esc(s.label)}</strong><span>${esc(s.handle)}</span></span>
+          <span class="arr-diag" aria-hidden="true">↗</span>
+        </a>`;
+    }).join("");
   }
 
   function renderProjects(keepBar = false) {
-    const projs = state.data.projects || [];
+    const projs = (state.data.projects || []).filter((p) => p.published !== false);
     if (!keepBar) {
       const cats = ["All", ...new Set(projs.map((p) => p.category).filter(Boolean))];
       renderFilterBar($("#project-filters"), cats, state.projFilter, (v) => { state.projFilter = v; renderProjects(true); });
     }
     const list = state.projFilter === "All" ? projs : projs.filter((p) => p.category === state.projFilter);
     $("#metric-projects").textContent = String(projs.length);
-    $("#projects-grid").innerHTML = list.map((p, idx) => {
+    const grid = $("#projects-grid");
+    if (!list.length) {
+      grid.innerHTML = `<div class="archive-box-wrap"><div class="archive-box opened"><div class="box-inside"><strong>No builds in this category yet</strong><p>Add or publish projects via Content Studio.</p><a href="admin.html#project" class="btn-atelier btn-primary">Open Studio →</a></div></div></div>`;
+      return;
+    }
+    grid.innerHTML = list.map((p, idx) => {
       const gh = state.ghRepos[(p.repoName || "").toLowerCase()];
-      const meta = gh ? `${gh.stargazers_count} ★ · ${gh.language || "Code"}` : esc(p.category);
-      const isFeat = p.featured && state.projFilter === "All";
+      const ghMeta = gh ? `${gh.stargazers_count} ★ · ${esc(gh.language || "Code")}` : esc(p.category || "");
       return `
-        <article class="proj-card spotlight ${isFeat ? "featured" : ""}" style="--delay:${Math.min(idx * 100, 280)}ms" data-proj-id="${esc(p.id)}" data-cursor="OPEN">
-          <div class="proj-cover">
-            <img src="${esc(p.cover || "assets/covers/xovix.svg")}" alt="${esc(p.title)}" loading="lazy" />
-            <div class="proj-drawer"><span>INSPECT DOSSIER</span><span>OPEN ↗</span></div>
+        <article class="work-panel ${idx % 2 === 1 ? "is-reversed" : ""}" style="--delay:${Math.min(idx * 90, 260)}ms" data-proj-id="${esc(p.id)}">
+          <div class="work-media" data-cursor="INSPECT">
+            <span class="work-index-badge">${String(idx + 1).padStart(2, "0")} // ${esc(p.year || "2026")}</span>
+            <img src="${esc(safeUrl(p.cover) || "assets/covers/xovix.svg")}" alt="${esc(p.title)}" loading="lazy" />
           </div>
-          <div class="proj-body">
-            <div class="proj-top"><span class="mono-tag">${esc(p.badge || p.category)}</span><span class="repo-meta">${esc(p.year || "")} · ${meta}</span></div>
-            <h3 class="proj-title">${esc(p.title)}</h3>
-            <p class="proj-summary">${esc(p.summary)}</p>
-            <div class="chips">${(p.stack || []).slice(0, isFeat ? 6 : 4).map((s) => `<span class="chip">${esc(s)}</span>`).join("")}</div>
-            <div class="proj-foot">
-              <div class="proj-links">
-                ${p.liveUrl ? `<a href="${esc(p.liveUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Live Demo ↗</a>` : ""}
-                ${p.repoUrl ? `<a href="${esc(p.repoUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">Source ↗</a>` : ""}
+          <div class="work-body">
+            <div>
+              <div class="work-top">
+                <span class="mono-tag">${esc(p.badge || p.category)}</span>
+                <span class="mono-micro">${ghMeta}</span>
               </div>
-              <span class="repo-meta">Details →</span>
+              <h3 class="work-title" style="margin: 12px 0 8px;">${esc(p.title)}</h3>
+              <p class="work-summary">${esc(p.summary)}</p>
+            </div>
+            ${(p.highlights || []).length ? `<ul class="work-bullets">${p.highlights.slice(0, 3).map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
+            <div class="chips">${(p.stack || []).slice(0, 6).map((s) => `<span class="chip">${esc(s)}</span>`).join("")}</div>
+            <div class="work-foot">
+              <div class="work-links">
+                ${safeUrl(p.liveUrl) ? `<a href="${esc(safeUrl(p.liveUrl))}" target="_blank" rel="noopener">Live Demo ↗</a>` : ""}
+                ${safeUrl(p.repoUrl) ? `<a href="${esc(safeUrl(p.repoUrl))}" target="_blank" rel="noopener">GitHub ↗</a>` : ""}
+                <button type="button" class="quick-view-btn" data-qv="${esc(p.id)}" style="font-family:var(--font-mono);font-size:11.5px;letter-spacing:0.06em;text-transform:uppercase;color:var(--ink-3);">Quick View</button>
+              </div>
+              <a class="work-case-btn" href="project.html?id=${encodeURIComponent(p.id)}" data-cursor="STUDY">
+                <span>Case Study</span>
+                <svg viewBox="0 0 28 12" width="28" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 6h24M20 1.5l5 4.5-5 4.5"/></svg>
+              </a>
             </div>
           </div>
         </article>`;
     }).join("");
-    $$("[data-proj-id]").forEach((card) => card.addEventListener("click", () => openProjectModal(card.getAttribute("data-proj-id"))));
-    observeFX($("#projects-grid"));
+    $$("[data-qv]", grid).forEach((b) => b.addEventListener("click", () => openProjectModal(b.getAttribute("data-qv"))));
+    $$(".work-media", grid).forEach((m) => m.addEventListener("click", () => {
+      const id = m.closest("[data-proj-id]")?.getAttribute("data-proj-id");
+      if (id) openProjectModal(id);
+    }));
+    observeFX(grid);
   }
 
   function openProjectModal(id) {
     const p = (state.data.projects || []).find((x) => x.id === id); if (!p) return;
-    $("#pm-img").src = p.cover || "assets/covers/xovix.svg"; $("#pm-img").alt = p.title;
+    $("#pm-img").src = safeUrl(p.cover) || "assets/covers/xovix.svg"; $("#pm-img").alt = p.title;
     $("#pm-badge").textContent = p.badge || p.category; $("#pm-year").textContent = p.year || "";
     $("#pm-title").textContent = p.title; $("#pm-summary").textContent = p.summary;
     $("#pm-highlights").innerHTML = (p.highlights || []).map((h) => `<li>${esc(h)}</li>`).join("");
     $("#pm-stack").innerHTML = (p.stack || []).map((s) => `<span class="chip">${esc(s)}</span>`).join("");
     $("#pm-actions").innerHTML = [
-      p.liveUrl ? `<a class="btn btn-primary spark-btn" href="${esc(p.liveUrl)}" target="_blank" rel="noopener">Open Live Demo ↗</a>` : "",
-      p.repoUrl ? `<a class="btn btn-ghost spark-btn" href="${esc(p.repoUrl)}" target="_blank" rel="noopener">View Repository ↗</a>` : "",
+      `<a class="btn-atelier btn-primary compact" href="project.html?id=${encodeURIComponent(p.id)}">Full Case Study →</a>`,
+      safeUrl(p.liveUrl) ? `<a class="btn-atelier btn-ghost compact" href="${esc(safeUrl(p.liveUrl))}" target="_blank" rel="noopener">Live Demo ↗</a>` : "",
+      safeUrl(p.repoUrl) ? `<a class="btn-atelier btn-ghost compact" href="${esc(safeUrl(p.repoUrl))}" target="_blank" rel="noopener">Repository ↗</a>` : "",
     ].join("");
     const m = $("#project-modal"); m.hidden = false; m.setAttribute("aria-hidden", "false");
     document.body.style.overflow = "hidden";
@@ -422,102 +723,146 @@
     const grid = $("#certs-grid");
     if (!list.length) {
       grid.innerHTML = `
-        <div class="vault-box-wrap">
-          <div class="archive-box" id="cert-box" data-cursor="LIFT LID">
+        <div class="archive-box-wrap">
+          <div class="archive-box" id="cert-box" data-cursor="OPEN">
             <div class="box-inside">
-              <span class="mono-tag">${state.certFilter === "All" ? "ARCHIVE OPENED" : esc(state.certFilter.toUpperCase())}</span>
-              <strong>Ready for your certificates</strong>
-              <p>Drop your real hackathon, course, or award certificates inside the Studio — they appear here with 3D flip-in &amp; holographic sheen.</p>
-              <a href="admin.html" class="btn btn-primary spark-btn">Open Upload Studio →</a>
+              <span class="mono-tag">${state.certFilter === "All" ? "ARCHIVE EMPTY" : esc(state.certFilter.toUpperCase())}</span>
+              <strong>Ready for verified credentials</strong>
+              <p>Upload hackathon certificates, courses, or awards (PDF or images) inside the Content Studio — they render here with interactive inspection.</p>
+              <a href="admin.html#cert" class="btn-atelier btn-primary compact">Open Content Studio →</a>
             </div>
             <div class="box-lid">
-              <div class="box-seal">01</div>
-              <strong>CERTIFICATES</strong>
+              <div class="box-seal">05</div>
+              <strong>CREDENTIALS</strong>
               <span>HOVER OR TAP TO LIFT LID ↑</span>
             </div>
           </div>
         </div>`;
-      $("#cert-box")?.addEventListener("click", (e) => {
-        if (e.target.closest("a")) return;
-        $("#cert-box").classList.toggle("opened");
-      });
+      $("#cert-box")?.addEventListener("click", (e) => { if (!e.target.closest("a")) $("#cert-box").classList.toggle("opened"); });
       return;
     }
     grid.innerHTML = list.map((c, idx) => {
-      const isPdf = (c.file || "").toLowerCase().endsWith(".pdf");
+      const f = safeUrl(c.file);
+      const isPdf = f.toLowerCase().endsWith(".pdf");
       const media = isPdf
-        ? `<div class="pdf-tile"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 15h8M8 11h3"/></svg><span>PDF CERTIFICATE</span></div>`
-        : `<img src="${esc(c.file)}" alt="${esc(c.title)}" loading="lazy" />`;
+        ? `<div class="pdf-tile"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M8 15h8M8 11h3"/></svg><span>PDF DOCUMENT</span></div>`
+        : `<img src="${esc(f)}" alt="${esc(c.alt || c.title)}" loading="lazy" />`;
       return `
-        <article class="cert-card spotlight" style="--delay:${Math.min(idx * 85, 300)}ms" data-cert-idx="${idx}" data-cursor="ZOOM">
+        <article class="cert-card" style="--delay:${Math.min(idx * 80, 280)}ms" data-cert-idx="${idx}" data-cursor="VIEW">
           <div class="cert-media">${media}</div>
           <div class="cert-body">
-            <div class="proj-top"><span class="mono-tag">${esc(c.category)}</span><span class="repo-meta">${esc(c.date)}</span></div>
+            <div class="work-top"><span class="mono-tag">${esc(c.category)}</span><span class="mono-micro">${esc(c.date)}</span></div>
             <h3 class="cert-title">${esc(c.title)}</h3>
             <p class="cert-sub">${esc(c.issuer)}${c.note ? " · " + esc(c.note) : ""}</p>
           </div>
         </article>`;
     }).join("");
     $$("[data-cert-idx]", grid).forEach((el) => el.addEventListener("click", () => {
-      openLightbox(list.map((c) => ({ title: c.title, tag: c.category, sub: `${c.issuer} · ${c.date}${c.note ? " — " + c.note : ""}`, src: c.file, verifyUrl: c.verifyUrl })), Number(el.getAttribute("data-cert-idx")));
+      openLightbox(list.map((c) => ({ title: c.title, tag: c.category, sub: `${c.issuer} · ${c.date}${c.note ? " — " + c.note : ""}`, src: safeUrl(c.file), verifyUrl: safeUrl(c.verifyUrl) })), Number(el.getAttribute("data-cert-idx")));
     }));
     observeFX(grid);
   }
 
-  function renderGallery() {
-    const photos = state.data.gallery || [];
-    const grid = $("#gallery-grid");
-    if (!photos.length) {
+  function renderLab() {
+    const items = state.data.experiments || [];
+    const grid = $("#lab-grid");
+    if (!items.length) {
       grid.innerHTML = `
-        <div class="vault-box-wrap">
-          <div class="archive-box" id="gal-box" data-cursor="LIFT LID">
+        <div class="archive-box-wrap">
+          <div class="archive-box" id="lab-box" data-cursor="OPEN">
             <div class="box-inside">
-              <span class="mono-tag">CAMERA SHUTTER</span>
-              <strong>Photo wall is ready</strong>
-              <p>Upload hackathon team moments, stage demos, and build snapshots via the Studio — revealed with alternating top/bottom shutter wipes.</p>
-              <a href="admin.html#gallery" class="btn btn-ghost spark-btn">Upload Photos →</a>
+              <span class="mono-tag">DIGITAL LAB</span>
+              <strong>Experimental sandbox ready</strong>
+              <p>Publish prototypes, creative coding studies, shaders, and unfinished AI explorations separately from flagship builds using Content Studio.</p>
+              <a href="admin.html#lab" class="btn-atelier btn-ghost compact">Add First Experiment →</a>
             </div>
             <div class="box-lid">
-              <div class="box-seal">02</div>
+              <div class="box-seal">07</div>
+              <strong>THE LAB</strong>
+              <span>HOVER OR TAP TO LIFT LID ↑</span>
+            </div>
+          </div>
+        </div>`;
+      $("#lab-box")?.addEventListener("click", (e) => { if (!e.target.closest("a")) $("#lab-box").classList.toggle("opened"); });
+      return;
+    }
+    grid.innerHTML = items.map((x, idx) => `
+      <article class="lab-card" style="--delay:${Math.min(idx * 80, 260)}ms">
+        ${safeUrl(x.image) ? `<div class="lab-media"><img src="${esc(safeUrl(x.image))}" alt="${esc(x.title)}" loading="lazy" /></div>` : ""}
+        <div class="lab-body">
+          <div class="work-top">
+            <span class="mono-tag">${x.featured ? "FEATURED LAB" : "EXPERIMENT"}</span>
+            ${safeUrl(x.url) ? `<a class="link-arrow" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">Open ↗</a>` : ""}
+          </div>
+          <h3 class="lab-title">${esc(x.title)}</h3>
+          <p class="lab-desc">${esc(x.description || "")}</p>
+          <div class="chips">${(x.stack || []).map((s) => `<span class="chip">${esc(s)}</span>`).join("")}</div>
+        </div>
+      </article>`).join("");
+    observeFX(grid);
+  }
+
+  function renderGallery(keepBar = false) {
+    const photos = state.data.gallery || [];
+    const cats = ["All", ...new Set(photos.map((g) => g.category).filter(Boolean))];
+    if (!keepBar) {
+      if (cats.length > 1) {
+        renderFilterBar($("#gallery-filters"), cats, state.galFilter, (v) => { state.galFilter = v; renderGallery(true); });
+      } else {
+        $("#gallery-filters").innerHTML = "";
+      }
+    }
+    const list = state.galFilter === "All" ? photos : photos.filter((g) => g.category === state.galFilter);
+    const grid = $("#gallery-grid");
+    if (!list.length) {
+      grid.innerHTML = `
+        <div class="archive-box-wrap">
+          <div class="archive-box" id="gal-box" data-cursor="OPEN">
+            <div class="box-inside">
+              <span class="mono-tag">ARCHIVE EMPTY</span>
+              <strong>Behind-the-scenes gallery ready</strong>
+              <p>Upload hackathon photos, stage demos, and build snapshots via Content Studio to populate this editorial archive.</p>
+              <a href="admin.html#gallery" class="btn-atelier btn-ghost compact">Upload Photos →</a>
+            </div>
+            <div class="box-lid">
+              <div class="box-seal">08</div>
               <strong>MOMENTS</strong>
               <span>HOVER OR TAP TO LIFT LID ↑</span>
             </div>
           </div>
         </div>`;
-      $("#gal-box")?.addEventListener("click", (e) => {
-        if (e.target.closest("a")) return;
-        $("#gal-box").classList.toggle("opened");
-      });
+      $("#gal-box")?.addEventListener("click", (e) => { if (!e.target.closest("a")) $("#gal-box").classList.toggle("opened"); });
       return;
     }
-    grid.innerHTML = photos.map((g, idx) => `
-      <figure class="gal-card" style="--delay:${Math.min(idx * 85, 300)}ms" data-gal-idx="${idx}" data-cursor="ZOOM">
-        <img src="${esc(g.file)}" alt="${esc(g.caption)}" loading="lazy" />
-        <figcaption class="gal-cap"><strong>${esc(g.caption)}</strong><span>${esc(g.meta || "")}</span></figcaption>
+    grid.innerHTML = list.map((g, idx) => `
+      <figure class="gal-card" style="--delay:${Math.min(idx * 80, 260)}ms" data-gal-idx="${idx}" data-cursor="VIEW">
+        <img src="${esc(safeUrl(g.file))}" alt="${esc(g.alt || g.caption)}" loading="lazy" />
+        <figcaption class="gal-cap"><strong>${esc(g.caption)}</strong><span>${esc(g.meta || g.date || "")}</span></figcaption>
       </figure>`).join("");
     $$("[data-gal-idx]", grid).forEach((el) => el.addEventListener("click", () => {
-      openLightbox(photos.map((g) => ({ title: g.caption, tag: "MOMENT", sub: g.meta || "", src: g.file })), Number(el.getAttribute("data-gal-idx")));
+      openLightbox(list.map((g) => ({ title: g.caption, tag: g.category || "MOMENT", sub: g.meta || g.date || "", src: safeUrl(g.file) })), Number(el.getAttribute("data-gal-idx")));
     }));
     observeFX(grid);
   }
 
-  function openLightbox(items, idx) { state.lbItems = items; state.lbIdx = idx; updateLightbox(0); const m = $("#lightbox-modal"); m.hidden = false; m.setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden"; }
-  function updateLightbox(dir = 0) {
+  // Lightbox
+  function openLightbox(items, idx) { state.lbItems = items; state.lbIdx = idx; updateLightbox(); const m = $("#lightbox-modal"); m.hidden = false; m.setAttribute("aria-hidden", "false"); document.body.style.overflow = "hidden"; }
+  function updateLightbox() {
     const item = state.lbItems[state.lbIdx]; if (!item) return;
-    const isPdf = (item.src || "").toLowerCase().endsWith(".pdf"), media = $("#lb-media");
-    media.style.setProperty("--lb-dir", dir < 0 ? "-36px" : "36px");
-    media.innerHTML = isPdf ? `<iframe src="${esc(item.src)}" title="${esc(item.title)}"></iframe>` : `<img src="${esc(item.src)}" alt="${esc(item.title)}" />`;
+    const isPdf = (item.src || "").toLowerCase().endsWith(".pdf");
+    $("#lb-media").innerHTML = isPdf ? `<iframe src="${esc(item.src)}" title="${esc(item.title)}"></iframe>` : `<img src="${esc(item.src)}" alt="${esc(item.title)}" />`;
     $("#lb-title").textContent = item.title; $("#lb-tag").textContent = item.tag || ""; $("#lb-sub").textContent = item.sub || "";
-    $("#lb-links").innerHTML = [item.verifyUrl ? `<a href="${esc(item.verifyUrl)}" target="_blank" rel="noopener">Verify Credential ↗</a>` : "", `<a href="${esc(item.src)}" target="_blank" rel="noopener">Open Original ↗</a>`].join("");
+    $("#lb-links").innerHTML = [item.verifyUrl ? `<a href="${esc(item.verifyUrl)}" target="_blank" rel="noopener">Verify ↗</a>` : "", `<a href="${esc(item.src)}" target="_blank" rel="noopener">Open Original ↗</a>`].join("");
     const multi = state.lbItems.length > 1;
-    $("#lb-prev").style.display = multi ? "grid" : "none"; $("#lb-next").style.display = multi ? "grid" : "none";
+    $("#lb-prev").style.display = multi ? "grid" : "none";
+    $("#lb-next").style.display = multi ? "grid" : "none";
   }
   function closeAllModals() { $$(".modal").forEach((m) => { m.hidden = true; m.setAttribute("aria-hidden", "true"); }); document.body.style.overflow = ""; }
   $$("[data-close-modal]").forEach((el) => el.addEventListener("click", closeAllModals));
-  $("#lb-prev").addEventListener("click", () => { state.lbIdx = (state.lbIdx - 1 + state.lbItems.length) % state.lbItems.length; updateLightbox(-1); });
-  $("#lb-next").addEventListener("click", () => { state.lbIdx = (state.lbIdx + 1) % state.lbItems.length; updateLightbox(1); });
+  $("#lb-prev")?.addEventListener("click", () => { state.lbIdx = (state.lbIdx - 1 + state.lbItems.length) % state.lbItems.length; updateLightbox(); });
+  $("#lb-next")?.addEventListener("click", () => { state.lbIdx = (state.lbIdx + 1) % state.lbItems.length; updateLightbox(); });
   window.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeAllModals();
+    if (e.key === "Escape") { closeAllModals(); closeDrawer(); }
     if (!$("#lightbox-modal").hidden && state.lbItems.length > 1) {
       if (e.key === "ArrowLeft") $("#lb-prev").click();
       if (e.key === "ArrowRight") $("#lb-next").click();
@@ -525,19 +870,36 @@
   });
 
   async function init() {
-    try { const r = await fetch("data/content.json?t=" + Date.now()); state.data = await r.json(); }
-    catch { showToast("Could not load data/content.json"); runPreloader(); return; }
-    renderProfile(state.data.profile);
-    renderProjects();
-    renderCerts();
-    renderGallery();
-    observeFX();
-    onScroll();
+    try {
+      const r = await fetch("data/content.json?t=" + Date.now());
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      state.data = await r.json();
+    } catch {
+      showToast("Could not load data/content.json");
+      runLoader();
+      return;
+    }
 
-    runPreloader(() => {
-      animateCounter($("#metric-projects"), (state.data.projects || []).length);
+    if (state.data.settings?.defaultTheme && !localStorage.getItem("sr-theme")) {
+      applyTheme(state.data.settings.defaultTheme);
+    }
+
+    applySettingsAndOrder(state.data);
+    renderProfile(state.data.profile || {});
+    renderProjects();
+    renderSkills();
+    renderCerts();
+    renderLab();
+    renderGallery();
+    updateBookUI();
+    observeFX();
+    updateScrollSync();
+    initDesktopPhysics();
+    initTopologyCanvas();
+
+    runLoader(() => {
+      animateCounter($("#metric-projects"), (state.data.projects || []).filter((p) => p.published !== false).length);
       animateCounter($("#metric-certs"), (state.data.certificates || []).length);
-      animateCounter($("#metric-repos"), 5);
     });
 
     const user = state.data.profile?.githubUsername;
