@@ -11,7 +11,11 @@
     "defaultTheme": "dark",
     "autoSync": {
       "enabled": true,
-      "excludeRepos": ["byshivamraj", "byshivamraj.github.io", ".github"],
+      "excludeRepos": [
+        "byshivamraj",
+        "byshivamraj.github.io",
+        ".github"
+      ],
       "maxArchive": 20,
       "feeds": []
     },
@@ -67,20 +71,99 @@
       "Build in public and share lessons openly."
     ],
     "socials": [
-      { "label": "GitHub", "handle": "@byshivamraj", "url": "https://github.com/byshivamraj", "icon": "github" },
-      { "label": "LinkedIn", "handle": "in/byshivamraj", "url": "https://www.linkedin.com/in/byshivamraj/", "icon": "linkedin" },
-      { "label": "Unstop", "handle": "@byshivamraj", "url": "https://unstop.com/u/byshivamraj", "icon": "unstop" },
-      { "label": "Telegram", "handle": "@byshivamraj", "url": "https://t.me/byshivamraj", "icon": "telegram" },
-      { "label": "LeetCode", "handle": "u/byshivamraj", "url": "https://leetcode.com/u/byshivamraj/", "icon": "leetcode" },
-      { "label": "X / Twitter", "handle": "@byshivamraj", "url": "https://x.com/byshivamraj", "icon": "x" },
-      { "label": "Discord", "handle": "riyalshiva", "url": "https://discord.com/users/riyalshiva", "icon": "discord" },
-      { "label": "Email", "handle": "itsmeshivamraj001@gmail.com", "url": "mailto:itsmeshivamraj001@gmail.com", "icon": "mail" }
+      {
+        "label": "GitHub",
+        "handle": "@byshivamraj",
+        "url": "https://github.com/byshivamraj",
+        "icon": "github"
+      },
+      {
+        "label": "LinkedIn",
+        "handle": "in/byshivamraj",
+        "url": "https://www.linkedin.com/in/byshivamraj/",
+        "icon": "linkedin"
+      },
+      {
+        "label": "Unstop",
+        "handle": "@byshivamraj",
+        "url": "https://unstop.com/u/byshivamraj",
+        "icon": "unstop"
+      },
+      {
+        "label": "Telegram",
+        "handle": "@byshivamraj",
+        "url": "https://t.me/byshivamraj",
+        "icon": "telegram"
+      },
+      {
+        "label": "LeetCode",
+        "handle": "u/byshivamraj",
+        "url": "https://leetcode.com/u/byshivamraj/",
+        "icon": "leetcode"
+      },
+      {
+        "label": "X / Twitter",
+        "handle": "@byshivamraj",
+        "url": "https://x.com/byshivamraj",
+        "icon": "x"
+      },
+      {
+        "label": "Discord",
+        "handle": "riyalshiva",
+        "url": "https://discord.com/users/riyalshiva",
+        "icon": "discord"
+      },
+      {
+        "label": "Email",
+        "handle": "itsmeshivamraj001@gmail.com",
+        "url": "mailto:itsmeshivamraj001@gmail.com",
+        "icon": "mail"
+      }
     ],
     "stack": [
-      { "group": "Languages", "items": ["Python", "C", "C++", "JavaScript", "HTML5", "CSS3"] },
-      { "group": "AI & Automation", "items": ["Gemini API", "Groq Whisper", "DeepSeek", "MediaPipe", "Windows UIA", "Prompt Architecture"] },
-      { "group": "Web & Realtime", "items": ["WebRTC", "WebSockets", "Three.js / WebGL", "Web Audio API", "REST APIs"] },
-      { "group": "Tooling", "items": ["Git & GitHub", "GitHub Actions", "PyInstaller", "VS Code", "Vercel", "Cloudflare Tunnel"] }
+      {
+        "group": "Languages",
+        "items": [
+          "Python",
+          "C",
+          "C++",
+          "JavaScript",
+          "HTML5",
+          "CSS3"
+        ]
+      },
+      {
+        "group": "AI & Automation",
+        "items": [
+          "Gemini API",
+          "Groq Whisper",
+          "DeepSeek",
+          "MediaPipe",
+          "Windows UIA",
+          "Prompt Architecture"
+        ]
+      },
+      {
+        "group": "Web & Realtime",
+        "items": [
+          "WebRTC",
+          "WebSockets",
+          "Three.js / WebGL",
+          "Web Audio API",
+          "REST APIs"
+        ]
+      },
+      {
+        "group": "Tooling",
+        "items": [
+          "Git & GitHub",
+          "GitHub Actions",
+          "PyInstaller",
+          "VS Code",
+          "Vercel",
+          "Cloudflare Tunnel"
+        ]
+      }
     ],
     "timeline": [
       {
@@ -125,7 +208,13 @@
       "location": "Bengaluru, India",
       "period": "Ongoing",
       "summary": "Undergraduate specialization focused on Artificial Intelligence, Machine Learning, algorithms, systems programming, and end-to-end software development.",
-      "focus": ["Artificial Intelligence & ML", "Data Structures & Algorithms", "Systems Programming (C / C++ / Python)", "Web & Real-Time Engineering", "Applied Security & Automation"],
+      "focus": [
+        "Artificial Intelligence & ML",
+        "Data Structures & Algorithms",
+        "Systems Programming (C / C++ / Python)",
+        "Web & Real-Time Engineering",
+        "Applied Security & Automation"
+      ],
       "activities": "Hackathons, collaborative team builds, open-source software, and self-directed AI systems research."
     }
   ],
@@ -145,29 +234,190 @@
   ],
   "posts": [],
   "skills": [
-    { "id": "sk-python", "name": "Python", "category": "Programming", "description": "Primary language for autonomous agents, automation pipelines, audio DSP, and backend tooling.", "icon": "code", "featured": true },
-    { "id": "sk-c", "name": "C", "category": "Programming", "description": "Systems programming foundations, memory layout, and core data structures.", "icon": "cpu", "featured": false },
-    { "id": "sk-cpp", "name": "C++", "category": "Programming", "description": "Algorithmic problem solving and performance-minded systems design.", "icon": "cpu", "featured": false },
-    { "id": "sk-js", "name": "JavaScript", "category": "Programming", "description": "Interactive UI architecture, Web APIs, canvas motion, and full-stack web tooling.", "icon": "code", "featured": true },
-    { "id": "sk-html5", "name": "HTML5", "category": "Web & Realtime", "description": "Semantic structure, accessible documents, and rich media integrations.", "icon": "globe", "featured": false },
-    { "id": "sk-css3", "name": "CSS3", "category": "Web & Realtime", "description": "Editorial typography, responsive grid layouts, 3D transforms, and GPU-friendly motion.", "icon": "globe", "featured": false },
-    { "id": "sk-gemini", "name": "Gemini API", "category": "AI & ML", "description": "Multimodal reasoning, visual screen grounding, and voice synthesis workflows.", "icon": "spark", "featured": true },
-    { "id": "sk-groq", "name": "Groq Whisper", "category": "AI & ML", "description": "Low-latency speech transcription and fast routing models for interactive agents.", "icon": "wave", "featured": true },
-    { "id": "sk-deepseek", "name": "DeepSeek", "category": "AI & ML", "description": "Structured planning and deep reasoning models in multi-model orchestration.", "icon": "brain", "featured": false },
-    { "id": "sk-mediapipe", "name": "MediaPipe", "category": "AI & ML", "description": "Real-time hand landmark tracking and gesture-driven desktop control.", "icon": "hand", "featured": false },
-    { "id": "sk-uia", "name": "Windows UIA", "category": "Systems", "description": "Deterministic desktop accessibility tree inspection and precision OS automation.", "icon": "terminal", "featured": true },
-    { "id": "sk-prompt", "name": "Prompt Architecture", "category": "AI & ML", "description": "Structured agent schemas, verification loops, and failure-recovery reasoning.", "icon": "brain", "featured": false },
-    { "id": "sk-webrtc", "name": "WebRTC", "category": "Web & Realtime", "description": "Low-latency peer-to-peer screen streaming for remote control interfaces.", "icon": "signal", "featured": true },
-    { "id": "sk-ws", "name": "WebSockets", "category": "Web & Realtime", "description": "Bidirectional real-time state synchronization and remote command channels.", "icon": "signal", "featured": false },
-    { "id": "sk-webgl", "name": "Three.js / WebGL", "category": "Creative Tech", "description": "Interactive 3D visualizations, shaders, and spatial engineering cores.", "icon": "cube", "featured": true },
-    { "id": "sk-webaudio", "name": "Web Audio API", "category": "Creative Tech", "description": "Real-time data sonification and dynamic audio synthesis in the browser.", "icon": "wave", "featured": false },
-    { "id": "sk-rest", "name": "REST APIs", "category": "Web & Realtime", "description": "Structured integrations and client-server API contracts.", "icon": "globe", "featured": false },
-    { "id": "sk-git", "name": "Git & GitHub", "category": "Tools", "description": "Version control, open-source workflows, repository automation, and CI/CD.", "icon": "git", "featured": true },
-    { "id": "sk-gha", "name": "GitHub Actions", "category": "Tools", "description": "Automated scheduled sync pipelines and CI/CD workflows.", "icon": "bolt", "featured": false },
-    { "id": "sk-pyi", "name": "PyInstaller", "category": "Tools", "description": "Packaging standalone Windows executables with embedded UI and runtime assets.", "icon": "box", "featured": false },
-    { "id": "sk-vscode", "name": "VS Code", "category": "Tools", "description": "Daily development environment for multi-language software builds.", "icon": "terminal", "featured": false },
-    { "id": "sk-vercel", "name": "Vercel", "category": "Tools", "description": "Rapid deployment for web dashboards and hackathon applications.", "icon": "bolt", "featured": false },
-    { "id": "sk-cf", "name": "Cloudflare Tunnel", "category": "Systems", "description": "Secure remote tunneling connecting mobile interfaces to local desktop agents.", "icon": "shield", "featured": false }
+    {
+      "id": "sk-python",
+      "name": "Python",
+      "category": "Programming",
+      "description": "Primary language for autonomous agents, automation pipelines, audio DSP, and backend tooling.",
+      "icon": "code",
+      "featured": true
+    },
+    {
+      "id": "sk-c",
+      "name": "C",
+      "category": "Programming",
+      "description": "Systems programming foundations, memory layout, and core data structures.",
+      "icon": "cpu",
+      "featured": false
+    },
+    {
+      "id": "sk-cpp",
+      "name": "C++",
+      "category": "Programming",
+      "description": "Algorithmic problem solving and performance-minded systems design.",
+      "icon": "cpu",
+      "featured": false
+    },
+    {
+      "id": "sk-js",
+      "name": "JavaScript",
+      "category": "Programming",
+      "description": "Interactive UI architecture, Web APIs, canvas motion, and full-stack web tooling.",
+      "icon": "code",
+      "featured": true
+    },
+    {
+      "id": "sk-html5",
+      "name": "HTML5",
+      "category": "Web & Realtime",
+      "description": "Semantic structure, accessible documents, and rich media integrations.",
+      "icon": "globe",
+      "featured": false
+    },
+    {
+      "id": "sk-css3",
+      "name": "CSS3",
+      "category": "Web & Realtime",
+      "description": "Editorial typography, responsive grid layouts, 3D transforms, and GPU-friendly motion.",
+      "icon": "globe",
+      "featured": false
+    },
+    {
+      "id": "sk-gemini",
+      "name": "Gemini API",
+      "category": "AI & ML",
+      "description": "Multimodal reasoning, visual screen grounding, and voice synthesis workflows.",
+      "icon": "spark",
+      "featured": true
+    },
+    {
+      "id": "sk-groq",
+      "name": "Groq Whisper",
+      "category": "AI & ML",
+      "description": "Low-latency speech transcription and fast routing models for interactive agents.",
+      "icon": "wave",
+      "featured": true
+    },
+    {
+      "id": "sk-deepseek",
+      "name": "DeepSeek",
+      "category": "AI & ML",
+      "description": "Structured planning and deep reasoning models in multi-model orchestration.",
+      "icon": "brain",
+      "featured": false
+    },
+    {
+      "id": "sk-mediapipe",
+      "name": "MediaPipe",
+      "category": "AI & ML",
+      "description": "Real-time hand landmark tracking and gesture-driven desktop control.",
+      "icon": "hand",
+      "featured": false
+    },
+    {
+      "id": "sk-uia",
+      "name": "Windows UIA",
+      "category": "Systems",
+      "description": "Deterministic desktop accessibility tree inspection and precision OS automation.",
+      "icon": "terminal",
+      "featured": true
+    },
+    {
+      "id": "sk-prompt",
+      "name": "Prompt Architecture",
+      "category": "AI & ML",
+      "description": "Structured agent schemas, verification loops, and failure-recovery reasoning.",
+      "icon": "brain",
+      "featured": false
+    },
+    {
+      "id": "sk-webrtc",
+      "name": "WebRTC",
+      "category": "Web & Realtime",
+      "description": "Low-latency peer-to-peer screen streaming for remote control interfaces.",
+      "icon": "signal",
+      "featured": true
+    },
+    {
+      "id": "sk-ws",
+      "name": "WebSockets",
+      "category": "Web & Realtime",
+      "description": "Bidirectional real-time state synchronization and remote command channels.",
+      "icon": "signal",
+      "featured": false
+    },
+    {
+      "id": "sk-webgl",
+      "name": "Three.js / WebGL",
+      "category": "Creative Tech",
+      "description": "Interactive 3D visualizations, shaders, and spatial engineering cores.",
+      "icon": "cube",
+      "featured": true
+    },
+    {
+      "id": "sk-webaudio",
+      "name": "Web Audio API",
+      "category": "Creative Tech",
+      "description": "Real-time data sonification and dynamic audio synthesis in the browser.",
+      "icon": "wave",
+      "featured": false
+    },
+    {
+      "id": "sk-rest",
+      "name": "REST APIs",
+      "category": "Web & Realtime",
+      "description": "Structured integrations and client-server API contracts.",
+      "icon": "globe",
+      "featured": false
+    },
+    {
+      "id": "sk-git",
+      "name": "Git & GitHub",
+      "category": "Tools",
+      "description": "Version control, open-source workflows, repository automation, and CI/CD.",
+      "icon": "git",
+      "featured": true
+    },
+    {
+      "id": "sk-gha",
+      "name": "GitHub Actions",
+      "category": "Tools",
+      "description": "Automated scheduled sync pipelines and CI/CD workflows.",
+      "icon": "bolt",
+      "featured": false
+    },
+    {
+      "id": "sk-pyi",
+      "name": "PyInstaller",
+      "category": "Tools",
+      "description": "Packaging standalone Windows executables with embedded UI and runtime assets.",
+      "icon": "box",
+      "featured": false
+    },
+    {
+      "id": "sk-vscode",
+      "name": "VS Code",
+      "category": "Tools",
+      "description": "Daily development environment for multi-language software builds.",
+      "icon": "terminal",
+      "featured": false
+    },
+    {
+      "id": "sk-vercel",
+      "name": "Vercel",
+      "category": "Tools",
+      "description": "Rapid deployment for web dashboards and hackathon applications.",
+      "icon": "bolt",
+      "featured": false
+    },
+    {
+      "id": "sk-cf",
+      "name": "Cloudflare Tunnel",
+      "category": "Systems",
+      "description": "Secure remote tunneling connecting mobile interfaces to local desktop agents.",
+      "icon": "shield",
+      "featured": false
+    }
   ],
   "bookPages": [
     {
@@ -236,11 +486,21 @@
       "challenges": "Coordinating three AI providers reliably without lag, keeping voice recognition intelligible while music plays, and automating real desktop apps accurately with verification rather than blind clicks.",
       "architecture": "Role-based brain (planning, fast routing, vision, validation) paired with a Python execution engine, Windows UIA + screen vision feedback loop, SQLite memory, PyWebView/Three.js desktop shell, and authenticated WebRTC/WebSocket remote bridge.",
       "outcomes": "Open-source Windows assistant published with live auto-update support.",
-      "stack": ["Python", "AI Agents", "UI Automation", "WebRTC", "MediaPipe", "Three.js"],
+      "stack": [
+        "Python",
+        "AI Agents",
+        "UI Automation",
+        "WebRTC",
+        "MediaPipe",
+        "Three.js"
+      ],
       "cover": "assets/covers/xovix.svg",
       "screenshots": [],
       "repoUrl": "https://github.com/byshivamraj/XOVIX",
-      "liveUrl": ""
+      "liveUrl": "",
+      "pushedAt": "2026-12-20T22:00:56Z",
+      "stars": 1,
+      "primaryLanguage": "Python"
     },
     {
       "id": "kernel-core",
@@ -261,11 +521,19 @@
       "challenges": "Balancing thorough security coverage across AI-generated codebases while preventing automated patches from introducing syntax regressions.",
       "architecture": "8-tool scanner pipeline feeding findings through an AST validation stage before presenting remediation options in a Vercel-hosted web interface.",
       "outcomes": "Live interactive deployment on Vercel alongside full source code.",
-      "stack": ["SAST/DAST", "AST", "Security", "HTML/JS"],
+      "stack": [
+        "SAST/DAST",
+        "AST",
+        "Security",
+        "HTML/JS"
+      ],
       "cover": "assets/covers/kernel.svg",
       "screenshots": [],
       "repoUrl": "https://github.com/byshivamraj/KERNEL-CORE",
-      "liveUrl": "https://kernel-core.vercel.app/"
+      "liveUrl": "https://kernel-core.vercel.app/",
+      "pushedAt": "2026-11-22T18:26:17Z",
+      "stars": 1,
+      "primaryLanguage": "HTML"
     },
     {
       "id": "nasa-earth-jukebox",
@@ -286,11 +554,19 @@
       "challenges": "Translating raw scientific satellite climate metrics into responsive, interpretable audio and smooth browser-based 3D visuals under hackathon constraints.",
       "architecture": "3-tier web application pairing NASA satellite datasets with a real-time Web Audio API synthesis engine and synchronized WebGL visuals.",
       "outcomes": "Deployed live web experience built for the NASA Space Apps Challenge.",
-      "stack": ["NASA Data", "WebGL", "Web Audio", "JavaScript"],
+      "stack": [
+        "NASA Data",
+        "WebGL",
+        "Web Audio",
+        "JavaScript"
+      ],
       "cover": "assets/covers/nasa.svg",
       "screenshots": [],
       "repoUrl": "https://github.com/byshivamraj/SOUND-SONIFICATION-NASA-BY-META-BEATS",
-      "liveUrl": "https://sound-sonification-nasa-by-meta-bea.vercel.app/"
+      "liveUrl": "https://sound-sonification-nasa-by-meta-bea.vercel.app/",
+      "pushedAt": "2026-11-22T17:55:54Z",
+      "stars": 1,
+      "primaryLanguage": "HTML"
     }
   ],
   "experiments": [],
