@@ -4,27 +4,28 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Shivam Raj — Software Developer &amp; AI/ML Builder</title>
-  <meta name="description" content="Portfolio of Shivam Raj — B.Tech CSE (AI &amp; ML) undergraduate building autonomous AI agents, developer tools, security suites, and high-craft interactive web experiences." />
+  <meta name="description" content="Interactive portfolio of Shivam Raj — B.Tech CSE (AI &amp; ML) undergraduate building autonomous AI agents, developer tools, security suites, and animated web experiences." />
   <meta property="og:title" content="Shivam Raj — Software Developer &amp; AI/ML Builder" />
-  <meta property="og:description" content="Selected projects (XOVIX, Kernel Core, NASA Earth JS Jukebox), hackathon &amp; course certificates, and engineering journey." />
+  <meta property="og:description" content="Selected builds (XOVIX, Kernel Core, NASA Earth JS Jukebox), interactive 3D Story Book, Skill Vault Doors, certificates &amp; moments." />
   <meta property="og:type" content="website" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/styles.css?v=2" />
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@600;700;800&family=Unbounded:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/styles.css?v=3" />
 </head>
 <body class="is-loading">
-  <!-- Cinematic Opening Split-Shutter Preloader (0.85s, skips on reduced motion) -->
+  <!-- Cinematic Vault-Door Preloader -->
   <div class="preloader" id="preloader" aria-hidden="true">
-    <div class="preloader-half top"></div>
-    <div class="preloader-half bottom"></div>
+    <div class="preloader-half left"></div>
+    <div class="preloader-half right"></div>
     <div class="preloader-core">
-      <div class="preloader-brand">SR <span>// PORTFOLIO</span></div>
-      <div class="preloader-bar"><div class="preloader-fill" id="preloader-fill"></div></div>
-      <div class="preloader-meta">
-        <span>INITIALIZING EXPERIENCE</span>
-        <strong id="preloader-pct">00%</strong>
+      <div class="preloader-dial">
+        <span class="dial-ring"></span>
+        <strong id="preloader-pct">00</strong>
       </div>
+      <div class="preloader-brand">SHIVAM <em>Raj</em></div>
+      <div class="preloader-bar"><div class="preloader-fill" id="preloader-fill"></div></div>
+      <div class="preloader-meta"><span>UNLOCKING PORTFOLIO</span><span>VOL. 03</span></div>
     </div>
   </div>
 
@@ -48,7 +49,7 @@
     <a href="#work" data-ch="work" title="Work"><span>01</span></a>
     <a href="#credentials" data-ch="credentials" title="Credentials"><span>02</span></a>
     <a href="#gallery" data-ch="gallery" title="Moments"><span>03</span></a>
-    <a href="#about" data-ch="about" title="About"><span>04</span></a>
+    <a href="#about" data-ch="about" title="Story & Skills"><span>04</span></a>
     <a href="#connect" data-ch="connect" title="Connect"><span>05</span></a>
   </aside>
 
@@ -57,15 +58,16 @@
     <div class="container nav-inner">
       <a class="brand magnetic" href="#top" data-cursor="TOP">
         <span class="brand-mark" aria-hidden="true">SR</span>
-        <span class="brand-name">Shivam Raj</span>
+        <span class="brand-name">Shivam <em>Raj</em></span>
       </a>
       <nav class="nav-links" id="nav-links" aria-label="Primary">
         <span class="nav-indicator" id="nav-indicator" aria-hidden="true"></span>
         <a href="#work" data-nav="work">Work</a>
         <a href="#credentials" data-nav="credentials">Credentials</a>
         <a href="#gallery" data-nav="gallery">Moments</a>
-        <a href="#about" data-nav="about">About</a>
+        <a href="#about" data-nav="about">Story &amp; Skills</a>
         <a href="#connect" data-nav="connect">Connect</a>
+        <a href="admin.html" class="mobile-only-link">Studio (Upload) ↗</a>
       </nav>
       <div class="nav-actions">
         <button class="icon-btn magnetic" id="theme-toggle" type="button" aria-label="Toggle color theme" title="Toggle light / dark theme">
@@ -81,7 +83,7 @@
   </header>
 
   <main id="top">
-    <!-- HERO (scroll-linked parallax depth + kinetic masked words + live ripple constellation) -->
+    <!-- HERO -->
     <section class="hero" id="hero-section">
       <canvas id="hero-canvas" class="hero-canvas" aria-hidden="true"></canvas>
       <div class="container hero-grid" id="hero-parallax">
@@ -94,56 +96,55 @@
           </div>
 
           <h1 class="hero-title" id="hero-name" aria-label="Shivam Raj">
-            <span class="mask-line"><span class="mask-word" style="--d:80ms">Shivam</span></span>
-            <span class="mask-line"><span class="mask-word gradient-ink" style="--d:190ms">Raj<span class="title-dot">.</span></span></span>
+            <span class="char-row" data-split-chars="SHIVAM">SHIVAM</span>
+            <span class="char-row serif-row" data-split-chars="Raj.">Raj.</span>
           </h1>
 
-          <p class="hero-role hero-in" style="--d:280ms">
-            <span class="prompt-arrow">&gt;</span>
-            <span id="hero-role" data-scramble="Software Developer &amp; AI/ML Builder">Software Developer &amp; AI/ML Builder</span>
-            <span class="type-caret" aria-hidden="true"></span>
-          </p>
-
-          <p class="hero-tagline hero-in" style="--d:350ms" id="hero-tagline">Building autonomous AI agents, developer tools, and fast web experiences from first principles.</p>
-
-          <div class="hero-cta hero-in" style="--d:420ms">
-            <a href="#work" class="btn btn-primary magnetic spark-btn" data-cursor="EXPLORE">
-              <span>Explore Work</span>
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
-            </a>
-            <a href="#credentials" class="btn btn-ghost magnetic spark-btn" data-cursor="CERTS">Certificates</a>
-            <a href="#connect" class="btn btn-subtle magnetic">Contact</a>
+          <div class="hero-role hero-in" style="--d:320ms">
+            <span class="role-static">I architect</span>
+            <span class="flip-window" aria-live="polite">
+              <span class="flip-reel" id="flip-reel">
+                <span>AI Agents</span>
+                <span>Automation</span>
+                <span>Security Tools</span>
+                <span>3D WebGL</span>
+                <span>AI Agents</span>
+              </span>
+            </span>
           </div>
 
-          <div class="hero-meta hero-in" style="--d:500ms" id="hero-metrics">
-            <div class="metric">
-              <strong id="metric-repos" data-count="5">0</strong>
-              <span>Public Repos</span>
-            </div>
-            <div class="metric">
-              <strong id="metric-projects" data-count="3">0</strong>
-              <span>Featured Builds</span>
-            </div>
-            <div class="metric">
-              <strong id="metric-certs" data-count="0">0</strong>
-              <span>Credentials</span>
-            </div>
-            <div class="metric">
-              <strong id="metric-loc">BLR</strong>
-              <span>Bengaluru, IN</span>
-            </div>
+          <p class="hero-tagline hero-in" style="--d:400ms" id="hero-tagline">Building autonomous AI agents, developer tools, and fast interactive experiences from first principles.</p>
+
+          <div class="hero-cta hero-in" style="--d:480ms">
+            <a href="#work" class="btn btn-primary magnetic spark-btn" data-cursor="EXPLORE">
+              <span>Explore Builds</span>
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+            </a>
+            <a href="#about" class="btn btn-ghost magnetic spark-btn" data-cursor="OPEN">Open Story Book</a>
+            <a href="#skills-vault" class="btn btn-subtle magnetic spark-btn" data-cursor="UNLOCK">Skill Vault</a>
+          </div>
+
+          <div class="hero-meta hero-in" style="--d:560ms" id="hero-metrics">
+            <div class="metric"><strong id="metric-repos" data-count="5">0</strong><span>Public Repos</span></div>
+            <div class="metric"><strong id="metric-projects" data-count="3">0</strong><span>Featured Builds</span></div>
+            <div class="metric"><strong id="metric-certs" data-count="0">0</strong><span>Credentials</span></div>
+            <div class="metric"><strong id="metric-loc">BLR</strong><span>Bengaluru, IN</span></div>
           </div>
         </div>
 
-        <!-- Multi-Plane 3D Depth Portrait Card -->
-        <div class="hero-aside hero-in" style="--d:240ms">
+        <!-- Multi-Plane 3D Depth Portrait Card + Orbit Ring -->
+        <div class="hero-aside hero-in" style="--d:260ms">
           <div class="depth-stage" id="depth-stage">
+            <div class="orbit-ring" aria-hidden="true">
+              <span class="orb-node n1"></span>
+              <span class="orb-node n2"></span>
+            </div>
             <div class="depth-card spotlight" data-cursor="PROFILE">
               <div class="depth-glow" aria-hidden="true"></div>
-              <div class="portrait-frame depth-layer" style="--z: 18px">
+              <div class="portrait-frame depth-layer" style="--z: 20px">
                 <img id="hero-avatar" src="assets/avatar-placeholder.svg" alt="Shivam Raj" loading="eager" />
               </div>
-              <div class="portrait-meta depth-layer" style="--z: 28px">
+              <div class="portrait-meta depth-layer" style="--z: 30px">
                 <div>
                   <div class="mono-label">INSTITUTION</div>
                   <div class="portrait-val" id="hero-college">Acharya Institute of Technology</div>
@@ -153,12 +154,11 @@
                   <a class="inline-arrow" href="https://github.com/byshivamraj" target="_blank" rel="noopener">GitHub ↗</a>
                 </div>
               </div>
-              <!-- Floating orbit badge chips on separate Z-planes -->
-              <div class="float-chip chip-tl depth-layer" style="--z: 46px">
+              <div class="float-chip chip-tl depth-layer" style="--z: 50px">
                 <span class="chip-pulse"></span> Building XOVIX
               </div>
-              <div class="float-chip chip-br depth-layer" style="--z: 52px">
-                AI · Systems
+              <div class="float-chip chip-br depth-layer" style="--z: 54px">
+                AI · SYSTEMS
               </div>
             </div>
           </div>
@@ -171,37 +171,53 @@
       </a>
     </section>
 
-    <!-- KINETIC VELOCITY MARQUEE -->
+    <!-- DUAL-DIRECTION KINETIC MARQUEE -->
     <div class="marquee-wrap" id="marquee" aria-hidden="true">
-      <div class="marquee-track" id="marquee-track-1">
+      <div class="marquee-track">
         <div class="marquee-group">
-          <span>XOVIX AI AGENT</span><i>◆</i>
-          <span>KERNEL CORE</span><i>◆</i>
-          <span>NASA SPACE APPS</span><i>◆</i>
-          <span>PYTHON &amp; C++</span><i>◆</i>
-          <span>WEBRTC &amp; WEBGL</span><i>◆</i>
-          <span>UI AUTOMATION</span><i>◆</i>
-          <span>AI / ML SYSTEMS</span><i>◆</i>
+          <span>XOVIX AI</span><i>✦</i>
+          <em>KERNEL CORE</em><i>✦</i>
+          <span>NASA SPACE APPS</span><i>✦</i>
+          <em>PYTHON &amp; C++</em><i>✦</i>
+          <span>WEBRTC &amp; WEBGL</span><i>✦</i>
+          <em>UI AUTOMATION</em><i>✦</i>
         </div>
         <div class="marquee-group">
-          <span>XOVIX AI AGENT</span><i>◆</i>
-          <span>KERNEL CORE</span><i>◆</i>
-          <span>NASA SPACE APPS</span><i>◆</i>
-          <span>PYTHON &amp; C++</span><i>◆</i>
-          <span>WEBRTC &amp; WEBGL</span><i>◆</i>
-          <span>UI AUTOMATION</span><i>◆</i>
-          <span>AI / ML SYSTEMS</span><i>◆</i>
+          <span>XOVIX AI</span><i>✦</i>
+          <em>KERNEL CORE</em><i>✦</i>
+          <span>NASA SPACE APPS</span><i>✦</i>
+          <em>PYTHON &amp; C++</em><i>✦</i>
+          <span>WEBRTC &amp; WEBGL</span><i>✦</i>
+          <em>UI AUTOMATION</em><i>✦</i>
+        </div>
+      </div>
+      <div class="marquee-track reverse">
+        <div class="marquee-group outline">
+          <span>AUTONOMOUS AGENTS</span><i>◆</i>
+          <em>SYSTEMS THINKING</em><i>◆</i>
+          <span>FULL-STACK BUILDS</span><i>◆</i>
+          <em>OPEN SOURCE</em><i>◆</i>
+          <span>BENGALURU · IN</span><i>◆</i>
+          <em>ZERO FAKE FALLBACKS</em><i>◆</i>
+        </div>
+        <div class="marquee-group outline">
+          <span>AUTONOMOUS AGENTS</span><i>◆</i>
+          <em>SYSTEMS THINKING</em><i>◆</i>
+          <span>FULL-STACK BUILDS</span><i>◆</i>
+          <em>OPEN SOURCE</em><i>◆</i>
+          <span>BENGALURU · IN</span><i>◆</i>
+          <em>ZERO FAKE FALLBACKS</em><i>◆</i>
         </div>
       </div>
     </div>
 
-    <!-- 01 / SELECTED WORK (Signature: Diagonal Curtain Wipe + Sliding Filter Pill + Rotating Beam Border) -->
+    <!-- 01 / PROJECTS — 3D Hinged Unfolding Dossier Cards -->
     <section class="section" id="work">
       <div class="container">
         <div class="section-head fx-split">
           <div>
             <p class="section-kicker">01 / SELECTED WORK</p>
-            <h2 class="section-title"><span class="mask-line"><span class="mask-inner">Featured Builds &amp; Archives</span></span></h2>
+            <h2 class="section-title"><span class="mask-line"><span class="mask-inner">Featured <em>Builds</em> &amp; Archives</span></span></h2>
           </div>
           <div class="filter-bar" id="project-filters" role="tablist" aria-label="Filter projects"></div>
         </div>
@@ -209,13 +225,13 @@
       </div>
     </section>
 
-    <!-- 02 / CREDENTIALS (Signature: 3D Perspective Fan-In + Holographic Sheen) -->
+    <!-- 02 / CREDENTIALS — 3D Opening Flap Cases / Interactive Vault -->
     <section class="section section-alt" id="credentials">
       <div class="container">
         <div class="section-head fx-split">
           <div>
             <p class="section-kicker">02 / CREDENTIALS</p>
-            <h2 class="section-title"><span class="mask-line"><span class="mask-inner">Hackathons, Courses &amp; Awards</span></span></h2>
+            <h2 class="section-title"><span class="mask-line"><span class="mask-inner">Hackathons, <em>Courses</em> &amp; Awards</span></span></h2>
           </div>
           <div class="filter-bar" id="cert-filters" role="tablist" aria-label="Filter certificates"></div>
         </div>
@@ -223,13 +239,13 @@
       </div>
     </section>
 
-    <!-- 03 / MOMENTS (Signature: Shutter Wipe Reveal + Horizontal Scroll Parallax) -->
+    <!-- 03 / MOMENTS — Alternating Shutter Aperture Wipe -->
     <section class="section" id="gallery">
       <div class="container">
         <div class="section-head fx-split">
           <div>
             <p class="section-kicker">03 / SNAPSHOTS</p>
-            <h2 class="section-title"><span class="mask-line"><span class="mask-inner">Events, Builds &amp; Moments</span></span></h2>
+            <h2 class="section-title"><span class="mask-line"><span class="mask-inner">Events, Builds &amp; <em>Moments</em></span></span></h2>
           </div>
           <a href="admin.html#gallery" class="link-quiet" data-cursor="UPLOAD">Upload photos →</a>
         </div>
@@ -237,40 +253,140 @@
       </div>
     </section>
 
-    <!-- 04 / ABOUT (Signature: Scroll-Drawn Timeline Laser Rail + Cascading Stack Chips) -->
+    <!-- 04 / STORY BOOK (3D OPENING HARDCOVER) + DOUBLE SLIDING DOORS (SKILL VAULT) + LASER TIMELINE -->
     <section class="section section-alt" id="about">
       <div class="container">
         <div class="section-head fx-split">
           <div>
-            <p class="section-kicker">04 / ABOUT</p>
-            <h2 class="section-title"><span class="mask-line"><span class="mask-inner">Engineering Approach &amp; Stack</span></span></h2>
+            <p class="section-kicker">04 / INTERACTIVE DOSSIER</p>
+            <h2 class="section-title"><span class="mask-line"><span class="mask-inner">Open the <em>Book</em>. Unlock the Vault.</span></span></h2>
+          </div>
+          <button type="button" class="btn btn-ghost magnetic spark-btn" id="toggle-book-btn" data-cursor="FLIP">Open Story Book</button>
+        </div>
+
+        <!-- SHOWSTOPPER A: 3D OPENING HARDCOVER BOOK -->
+        <div class="book-stage" id="book-stage">
+          <div class="book-mobile-tabs" id="book-mobile-tabs" role="tablist" aria-label="Story book pages">
+            <button type="button" class="book-tab active" data-bpage="1">Page 01 · Who I Am</button>
+            <button type="button" class="book-tab" data-bpage="2">Page 02 · Manifesto</button>
+          </div>
+          <div class="book-scene" id="book-scene" data-bpage="1" data-cursor="FLIP">
+            <!-- Right Inside Page (always behind cover, revealed as cover swings open!) -->
+            <div class="book-page book-page-right">
+              <div class="page-head">
+                <span class="mono-label">PAGE 02 // MANIFESTO</span>
+                <span class="page-num">02</span>
+              </div>
+              <h3 class="page-title">How I <em>Build.</em></h3>
+              <ul class="manifesto-list">
+                <li><strong>01.</strong> Ship working systems over slide decks.</li>
+                <li><strong>02.</strong> Measure speed, verify live, kill fake fallbacks.</li>
+                <li><strong>03.</strong> Design interfaces with sharp typography &amp; motion that serves meaning.</li>
+                <li><strong>04.</strong> Learn in public — open-source everything worth sharing.</li>
+              </ul>
+              <div class="code-stamp"><code>while (alive) { code(); verify(); ship(); }</code></div>
+            </div>
+
+            <!-- Mobile-only Page 01 mirror so phones can read both pages after lid flips up -->
+            <div class="book-page book-page-mobile-about" aria-hidden="true">
+              <div class="page-head">
+                <span class="mono-label">PAGE 01 // ABOUT</span>
+                <span class="page-num">01</span>
+              </div>
+              <h3 class="page-title">Who I <em>Am.</em></h3>
+              <div class="page-copy" id="book-about-copy-mobile"></div>
+              <span class="page-sign">— Shivam Raj</span>
+            </div>
+
+            <!-- Hinge Front Cover (swings open -165deg!) -->
+            <div class="book-cover-wrap" id="book-cover-wrap" role="button" tabindex="0" aria-expanded="false" aria-label="Open or close Shivam Raj story book">
+              <!-- Outer Front Hardcover -->
+              <div class="book-face book-front">
+                <div class="cover-spine"></div>
+                <div class="cover-foil">
+                  <span class="foil-kicker">VOLUME I · EDITION 2026</span>
+                  <div class="foil-title">The <em>Builder's</em><br />Chronicle</div>
+                  <div class="foil-rule"></div>
+                  <div class="foil-author">SHIVAM RAJ</div>
+                  <div class="foil-sub">CSE (AI &amp; ML) · AIT Bengaluru</div>
+                  <span class="foil-cta">CLICK TO OPEN BOOK →</span>
+                </div>
+              </div>
+              <!-- Inner Left Page (visible once cover opens!) -->
+              <div class="book-face book-back book-page-left">
+                <div class="page-head">
+                  <span class="mono-label">PAGE 01 // ABOUT</span>
+                  <span class="page-num">01</span>
+                </div>
+                <h3 class="page-title">Who I <em>Am.</em></h3>
+                <div class="page-copy" id="book-about-copy"></div>
+                <span class="page-sign">— Shivam Raj</span>
+              </div>
+            </div>
           </div>
         </div>
-        <div class="about-grid">
-          <div class="about-col">
-            <div class="prose-card spotlight fx-slide-left" id="about-copy"></div>
-            <div class="stack-card spotlight fx-slide-left" id="stack-grid"></div>
-          </div>
-          <div class="timeline-card spotlight fx-slide-right">
-            <p class="mono-label" style="margin-bottom: 20px;">JOURNEY</p>
-            <div class="timeline-wrap">
-              <div class="timeline-rail" aria-hidden="true"><div class="timeline-beam" id="timeline-beam"></div></div>
-              <ol class="timeline" id="timeline-list"></ol>
+
+        <!-- SHOWSTOPPER B: DOUBLE SLIDING BLAST DOORS (SKILL VAULT!) -->
+        <div class="vault-section" id="skills-vault">
+          <div class="vault-head">
+            <div>
+              <p class="section-kicker">TECH ARSENAL</p>
+              <h3 class="vault-title">The <em>Skill</em> Vault</h3>
             </div>
+            <button type="button" class="btn btn-primary magnetic spark-btn" id="toggle-doors-btn" data-cursor="DOOR">Unlock Doors</button>
+          </div>
+
+          <div class="vault-frame" id="vault-frame">
+            <!-- Revealed Skills Behind Doors -->
+            <div class="vault-interior" id="stack-grid"></div>
+
+            <!-- Left Door -->
+            <div class="vault-door door-left" aria-hidden="true">
+              <div class="door-stripes"></div>
+              <div class="door-label">
+                <span class="mono-label">SECTOR 04</span>
+                <strong>SKILL</strong>
+              </div>
+            </div>
+            <!-- Right Door -->
+            <div class="vault-door door-right" aria-hidden="true">
+              <div class="door-stripes"></div>
+              <div class="door-label">
+                <span class="mono-label">CLEARANCE: OPEN</span>
+                <strong>VAULT</strong>
+              </div>
+            </div>
+            <!-- Center Lock Ring -->
+            <button type="button" class="vault-lock" id="vault-lock-btn" aria-label="Unlock skill vault doors" data-cursor="OPEN">
+              <span class="lock-ring"></span>
+              <span class="lock-text">OPEN</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Scroll-Drawn Laser Journey Timeline -->
+        <div class="timeline-card spotlight fx-scale-up" style="margin-top: 32px;">
+          <div class="timeline-card-head">
+            <p class="mono-label">JOURNEY &amp; MILESTONES</p>
+            <span class="mono-tag">SCROLL TO LIGHT UP</span>
+          </div>
+          <div class="timeline-wrap">
+            <div class="timeline-rail" aria-hidden="true"><div class="timeline-beam" id="timeline-beam"></div></div>
+            <ol class="timeline" id="timeline-list"></ol>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- 05 / CONNECT (Signature: Origin-Expanding Ripple Hover Tiles + Magnetic CTA) -->
+    <!-- 05 / CONNECT -->
     <section class="section" id="connect">
       <div class="container">
         <div class="connect-panel spotlight fx-scale-up">
           <div class="connect-top">
             <div>
               <p class="section-kicker">05 / CONNECT</p>
-              <h2 class="section-title"><span class="mask-line"><span class="mask-inner">Let's build something worth shipping.</span></span></h2>
-              <p class="connect-sub">Reach out for hackathons, internships, open-source collaboration, or interesting technical problems.</p>
+              <h2 class="section-title"><span class="mask-line"><span class="mask-inner">Let's build something <em>unforgettable.</em></span></span></h2>
+              <p class="connect-sub">Reach out for hackathons, internships, open-source collaboration, or ambitious engineering problems.</p>
             </div>
             <button type="button" class="btn btn-primary magnetic spark-btn" id="copy-email-btn" data-cursor="COPY">
               <span>Copy Email</span>
@@ -284,7 +400,7 @@
 
   <footer class="site-footer">
     <div class="container footer-inner">
-      <p class="footer-copy">© <span id="footer-year">2026</span> Shivam Raj · Engineered cleanly for desktop &amp; mobile.</p>
+      <p class="footer-copy">© <span id="footer-year">2026</span> Shivam Raj · Crafted with bold type &amp; interactive motion.</p>
       <div class="footer-links">
         <a href="https://github.com/byshivamraj" target="_blank" rel="noopener">GitHub</a>
         <a href="https://unstop.com/u/byshivamraj" target="_blank" rel="noopener">Unstop</a>
@@ -314,7 +430,7 @@
     </div>
   </div>
 
-  <!-- Lightbox Modal with Cross-Slide Transition -->
+  <!-- Lightbox Modal with Cross-Slide -->
   <div class="modal lightbox" id="lightbox-modal" hidden aria-hidden="true" role="dialog" aria-modal="true">
     <div class="modal-backdrop" data-close-modal></div>
     <button class="modal-close lb-close" type="button" data-close-modal aria-label="Close lightbox">×</button>
@@ -335,6 +451,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="js/app.js?v=2" defer></script>
+  <script src="js/app.js?v=3" defer></script>
 </body>
 </html>
